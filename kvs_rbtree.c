@@ -551,3 +551,117 @@ int kvs_rbtree_exist(kvs_rbtree_t *inst, char *key) {
 }
 
 
+static void init_engine(void *arg){
+	kvs_rbtree_create(&global_rbtree);
+}
+
+static void destory_engine(void){
+	kvs_rbtree_destory(&global_rbtree);
+}
+
+static int set(char *key, char *value){
+	return kvs_rbtree_set(&global_rbtree, key, value);
+}
+
+static char *get(char *key){
+	return kvs_rbtree_get(&global_rbtree, key);
+}
+
+static int mod(char *key, char *value){
+	return kvs_rbtree_mod(&global_rbtree, key, value);
+}
+
+static int del(char *key){
+	return kvs_rbtree_del(&global_rbtree, key);
+}
+
+static int exist(char *key){
+	return kvs_rbtree_exist(&global_rbtree, key);
+}
+
+extern int save_kv_to_file(char *key, char *value, FILE* file);
+static void save_rbtree_to_file(rbtree *T, rbtree_node *node, FILE *file) {
+	if (node != T->nil) {
+
+		char *key = node->key;
+		char *value = node->value;
+		if(key == NULL || value == NULL){
+			printf("invalid key or value.\n");
+			return;
+		}
+		// fputs(key, file);
+		// fputs("::", file);
+		// fputs(value, file);
+		// fputs("\n", file);
+		save_kv_to_file(key, value, file);
+		// printf("key:%s, value:%s\n", key, value);
+		save_rbtree_to_file(T, node->left, file);
+		save_rbtree_to_file(T, node->right, file);
+	}
+}
+
+extern int clean_log(char *path);
+static int save(char *path){
+	if(path == NULL) path = "./data";
+	FILE *file = fopen(path, "w");
+	if(file == NULL){
+		printf("save failed.\n");
+		return -1;
+	}
+	save_rbtree_to_file(&global_rbtree, global_rbtree.root, file);
+	fclose(file);
+	clean_log(NULL);
+	return 0;
+}
+
+static int load_from_file(char *path){
+	if(path == NULL) path = "./data";
+	FILE* file = fopen(path, "r");
+	if(file == NULL){
+		printf("load failed.\n");
+		return -1;
+	}
+	// char buffer[LINE_MAX];
+	// while(NULL != fgets(buffer, LINE_MAX, file)){
+	// 	int length = strlen(buffer);
+	// 	buffer[length -1] = '\0';
+	// 	char *key = strtok(buffer, "::");
+	// 	char *value = strtok(NULL, "::");
+	// 	if(key == NULL || value == NULL) continue;
+	// 	set(key, value);
+	// }
+
+
+	int kv_length = 0;
+	fread(&kv_length, 4, 1, file);
+	while(0 == feof(file)){
+		char *buffer = kvs_malloc(kv_length);
+		fread(buffer, kv_length, 1, file);
+		buffer[kv_length - 1] = '\0';
+		char *key = strtok(buffer, " ");
+		char *value = buffer + strlen(key) + 1;
+		set(key, value);
+		kvs_free(buffer);
+		fread(&kv_length, 4, 1, file);
+	}
+	fclose(file);
+	return 0;
+}
+
+extern int cmd_log(char *path, char *cmd, char *key, char *value);
+extern int recovery(char *path);
+
+kvs_engine_t kvs_engine_rbtree = {
+	.status = 0,
+	.init_engine = init_engine,
+	.destory_engine = destory_engine,
+	.set = set,
+	.get = get,
+	.mod = mod,
+	.del = del,
+	.exist = exist,
+	.save = save,
+	.load_from_file = load_from_file,
+	.log = cmd_log,
+	.recovery = recovery,
+};

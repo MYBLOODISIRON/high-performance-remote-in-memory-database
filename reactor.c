@@ -12,14 +12,15 @@
 #include <sys/epoll.h>
 #include <errno.h>
 #include <sys/time.h>
-
+#include <arpa/inet.h>
+#include "kvstore.h"
 
 #include "server.h"
 
 
 #define CONNECTION_SIZE			1024 // 1024 * 1024
 
-#define MAX_PORTS			20
+#define MAX_PORTS			1
 
 #define TIME_SUB_MS(tv1, tv2)  ((tv1.tv_sec - tv2.tv_sec) * 1000 + (tv1.tv_usec - tv2.tv_usec) / 1000)
 
@@ -27,13 +28,12 @@
 
 #if ENABLE_KVSTORE
 
-typedef int (*msg_handler)(char *msg, int length, char *response);
 
 static msg_handler kvs_handler;
 
 int kvs_request(struct conn *c) {
 
-	c->wlength = kvs_handler(c->rbuffer, c->rlength, c->wbuffer);
+	// c->wlength = kvs_handler(c->rbuffer, c->rlength, c->wbuffer);
 
 }
 
@@ -135,101 +135,182 @@ int accept_cb(int fd) {
 
 
 int recv_cb(int fd) {
+// 	memset(conn_list[fd].rbuffer, 0, BUFFER_LENGTH );
+// 	int count = recv(fd, conn_list[fd].rbuffer, BUFFER_LENGTH, 0);
+// 	if (count == 0) { // disconnect
+// 		//printf("client disconnect: %d\n", fd);
+// 		close(fd);
 
-	memset(conn_list[fd].rbuffer, 0, BUFFER_LENGTH );
-	int count = recv(fd, conn_list[fd].rbuffer, BUFFER_LENGTH, 0);
-	if (count == 0) { // disconnect
-		//printf("client disconnect: %d\n", fd);
-		close(fd);
+// 		epoll_ctl(epfd, EPOLL_CTL_DEL, fd, NULL); // unfinished
 
-		epoll_ctl(epfd, EPOLL_CTL_DEL, fd, NULL); // unfinished
+// 		return 0;
+// 	} else if (count < 0) { // 
 
-		return 0;
-	} else if (count < 0) { // 
+// 		printf("count: %d, errno: %d, %s\n", count, errno, strerror(errno));
+// 		close(fd);
+// 		epoll_ctl(epfd, EPOLL_CTL_DEL, fd, NULL);
+// 	}
+// 	conn_list[fd].rlength = count;
+// 	//printf("RECV: %s\n", conn_list[fd].rbuffer);
 
-		printf("count: %d, errno: %d, %s\n", count, errno, strerror(errno));
-		close(fd);
-		epoll_ctl(epfd, EPOLL_CTL_DEL, fd, NULL);
+// #if 0 // echo
 
-		return 0;
+// 	conn_list[fd].wlength = conn_list[fd].rlength;
+// 	memcpy(conn_list[fd].wbuffer, conn_list[fd].rbuffer, conn_list[fd].wlength);
+
+// 	printf("[%d]RECV: %s\n", conn_list[fd].rlength, conn_list[fd].rbuffer);
+
+// #elif ENABLE_HTTP
+
+// 	http_request(&conn_list[fd]);
+
+// #elif ENABLE_WEBSOCKET
+
+// 	ws_request(&conn_list[fd]);
+
+// #elif ENABLE_KVSTORE
+
+// 	kvs_request(&conn_list[fd]);
+
+// #endif
+
+
+// 	set_event(fd, EPOLLOUT, 0);
+
+// 	return count;
+
+	if(fd < 0)return -1;
+	kvs_connection_t *conn = kvs_get_connection(fd);
+	int count = 0;
+	switch(conn -> conn_status){
+		case KVS_CONNECTION_STATUS_WAIT:
+			int pck_len = 0;
+			count = recv(fd, &pck_len, 4, 0);
+			if(count == 0){
+				close(fd);
+				kvs_connection_erase(fd);
+				if(is_peer(fd)){
+					unset_peer(fd);
+				}
+				epoll_ctl(epfd, EPOLL_CTL_DEL, fd, NULL);
+				return 0;
+			}
+			else if(count < 0){
+				printf("count: %d, errno: %d, %s\n", count, errno, strerror(errno));
+				close(fd);
+				kvs_connection_erase(fd);
+				if(is_peer(fd)){
+					unset_peer(fd);
+				}
+				epoll_ctl(epfd, EPOLL_CTL_DEL, fd, NULL);
+				return -1;
+			}
+			kvs_connection_set_rbuffer(conn, pck_len);
+			conn -> conn_status = KVS_CONNECTION_STATUS_PCKLEN_RECVD;
+			break;
+		case KVS_CONNECTION_STATUS_PCKLEN_RECVD:
+			count = recv(fd, conn -> recv_buffer, conn->recv_buffer_length, 0);
+			if(count == 0){
+				close(fd);
+				kvs_connection_erase(fd);
+				if(is_peer(fd)){
+					unset_peer(fd);
+				}
+				epoll_ctl(epfd, EPOLL_CTL_DEL, fd, NULL);
+				return 0;
+			}
+			else if(count < 0){
+				close(fd);
+				kvs_connection_erase(fd);
+				if(is_peer(fd)){
+					unset_peer(fd);
+				}
+				epoll_ctl(epfd, EPOLL_CTL_DEL, fd, NULL);
+				return -1;
+			}
+			conn -> recv_msg_length = count;
+			kvs_process_request(conn);
+			set_event(fd, EPOLLOUT, 0);
+			conn -> conn_status = KVS_CONNECTION_STATUS_REQUEST_PROCESSED;
+			break;
 	}
-
-	
-	conn_list[fd].rlength = count;
-	//printf("RECV: %s\n", conn_list[fd].rbuffer);
-
-#if 0 // echo
-
-	conn_list[fd].wlength = conn_list[fd].rlength;
-	memcpy(conn_list[fd].wbuffer, conn_list[fd].rbuffer, conn_list[fd].wlength);
-
-	printf("[%d]RECV: %s\n", conn_list[fd].rlength, conn_list[fd].rbuffer);
-
-#elif ENABLE_HTTP
-
-	http_request(&conn_list[fd]);
-
-#elif ENABLE_WEBSOCKET
-
-	ws_request(&conn_list[fd]);
-
-#elif ENABLE_KVSTORE
-
-	kvs_request(&conn_list[fd]);
-
-#endif
-
-
-	set_event(fd, EPOLLOUT, 0);
-
 	return count;
 }
 
 
 int send_cb(int fd) {
 
-#if ENABLE_HTTP
+// #if ENABLE_HTTP
 
-	http_response(&conn_list[fd]);
+// 	http_response(&conn_list[fd]);
 
-#elif ENABLE_WEBSOCKET
+// #elif ENABLE_WEBSOCKET
 
-	ws_response(&conn_list[fd]);
+// 	ws_response(&conn_list[fd]);
 
-#elif ENABLE_KVSTORE
+// #elif ENABLE_KVSTORE
 
-	kvs_response(&conn_list[fd]);
+// 	kvs_response(&conn_list[fd]);
 
-#endif
+// #endif
 
-	int count = 0;
+// 	int count = 0;
 
-#if 0
-	if (conn_list[fd].status == 1) {
-		//printf("SEND: %s\n", conn_list[fd].wbuffer);
-		count = send(fd, conn_list[fd].wbuffer, conn_list[fd].wlength, 0);
-		set_event(fd, EPOLLOUT, 0);
-	} else if (conn_list[fd].status == 2) {
-		set_event(fd, EPOLLOUT, 0);
-	} else if (conn_list[fd].status == 0) {
+// #if 0
+// 	if (conn_list[fd].status == 1) {
+// 		//printf("SEND: %s\n", conn_list[fd].wbuffer);
+// 		count = send(fd, conn_list[fd].wbuffer, conn_list[fd].wlength, 0);
+// 		set_event(fd, EPOLLOUT, 0);
+// 	} else if (conn_list[fd].status == 2) {
+// 		set_event(fd, EPOLLOUT, 0);
+// 	} else if (conn_list[fd].status == 0) {
 
-		if (conn_list[fd].wlength != 0) {
-			count = send(fd, conn_list[fd].wbuffer, conn_list[fd].wlength, 0);
-		}
+// 		if (conn_list[fd].wlength != 0) {
+// 			count = send(fd, conn_list[fd].wbuffer, conn_list[fd].wlength, 0);
+// 		}
 		
-		set_event(fd, EPOLLIN, 0);
-	}
-#else
+// 		set_event(fd, EPOLLIN, 0);
+// 	}
+// #else
 
-	if (conn_list[fd].wlength != 0) {
-		count = send(fd, conn_list[fd].wbuffer, conn_list[fd].wlength, 0);
-	}
+// 	if (conn_list[fd].wlength != 0) {
+// 		count = send(fd, conn_list[fd].wbuffer, conn_list[fd].wlength, 0);
+// 	}
 	
-	set_event(fd, EPOLLIN, 0);
+// 	set_event(fd, EPOLLIN, 0);
 
-#endif
-	//set_event(fd, EPOLLOUT, 0);
+// #endif
+// 	//set_event(fd, EPOLLOUT, 0);
 
+// 	return count;
+	if(fd < 0)return -1;
+	kvs_connection_t *conn = kvs_get_connection(fd);
+	int count = 0;
+	switch(conn -> conn_status){
+		case KVS_CONNECTION_STATUS_REQUEST_PROCESSED:
+			int msg_length = conn -> send_msg_length;
+			if(msg_length > 0){
+				count = send(fd, &msg_length, 4, 0);
+				conn -> conn_status = KVS_CONNECTION_STATUS_RESLEN_SEND;
+			}
+			else{
+				if(is_peer(fd)){
+					return 0;
+				}
+				else{
+					conn -> conn_status = KVS_CONNECTION_STATUS_WAIT;
+					set_event(fd, EPOLLIN, 0);
+					return 0;
+				}
+			}
+			break;
+		case KVS_CONNECTION_STATUS_RESLEN_SEND:
+			count = send(fd, conn -> send_buffer, conn -> send_msg_length, 0);
+			conn -> send_msg_length = 0;
+			conn -> conn_status = KVS_CONNECTION_STATUS_WAIT;
+			set_event(fd, EPOLLIN, 0);
+			break;
+	}
 	return count;
 }
 
@@ -246,6 +327,7 @@ int r_init_server(unsigned short port) {
 
 	if (-1 == bind(sockfd, (struct sockaddr*)&servaddr, sizeof(struct sockaddr))) {
 		printf("bind failed: %s\n", strerror(errno));
+		exit(-1);
 	}
 
 	listen(sockfd, 10);
@@ -261,6 +343,19 @@ int reactor_start(unsigned short port, msg_handler handler) {
 	kvs_handler = handler;
 
 	epfd = epoll_create(1);
+
+	init_peers();
+	if(peer_flag == 1){
+		int masterfd = connect_master(master_address, master_port);
+		set_peer(masterfd);
+		kvs_connection_t *peer_conn = kvs_get_connection(masterfd);
+		int msg_length = strlen("SERVANT") + 1;
+		kvs_connection_set_sbuffer(peer_conn, msg_length);
+		memcpy(peer_conn -> send_buffer, "SERVANT", msg_length);
+		peer_conn -> send_msg_length = msg_length;
+		peer_conn -> conn_status = KVS_CONNECTION_STATUS_SEND_MSG_LENGTH_NEXT;
+		event_register(masterfd, EPOLLOUT);
+	}
 
 	int i = 0;
 

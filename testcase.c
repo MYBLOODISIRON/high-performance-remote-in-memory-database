@@ -1,5 +1,4 @@
 
-
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -225,7 +224,183 @@ void hash_testcase(int connfd) {
 }
 
 
-// testcase 192.168.243.131  2000
+int test(int serverfd, char *request_msg, char *correct_response){
+	if(serverfd < 0){
+		printf("in function test: invalid serverfd.\n");
+		return -1;
+	}
+
+	if(request_msg == NULL || correct_response == NULL){
+		printf("in function test: invalid request_msg of correct_response.\n");
+		return -1;
+	}
+
+	int request_msg_length = strlen(request_msg) + 1;
+	send(serverfd, &request_msg_length, 4, 0);
+	send(serverfd, request_msg, request_msg_length, 0);
+	int response_msg_length = 0;
+	recv(serverfd, &response_msg_length, 4, 0);
+	char *response_buffer = (char *)malloc(response_msg_length);
+	recv(serverfd, response_buffer, response_msg_length, 0);
+	if(strcmp(correct_response, response_buffer) == 0){
+		printf("======================================\n");
+		printf("test passed ==>\nrequest message is:\n%s\n", request_msg);
+	}
+	else{
+		printf("======================================\n");
+		printf("test failed ==>\nrequest message is:\n%s\n", request_msg);
+		printf("==>recvied response is:\n%s\n ===>correct response is:\n%s\n", response_buffer, correct_response);
+		printf("==>pck length = %d, correct length = %ld\n", response_msg_length, strlen(correct_response)+1);
+		exit(-1);
+	}
+	free(response_buffer);
+	return 0;
+}
+
+int test_mult_statement(int serverfd){
+	if(serverfd < 0) return -1;
+	test(serverfd, "SET ME WANGAIWU@@GET ME@@MOD ME killy@@GET ME", "OK\r\nWANGAIWU\r\nOK\r\nkilly\r\n");
+	return 0;
+}
+
+int test_blog_insert(int serverfd){
+	if(serverfd < 0) return -1;
+	FILE *blog = fopen("./blog", "r");
+
+	char title[2048];
+	fgets(title, 2048, blog);
+	int title_length = ftell(blog);
+	fseek(blog, 0, SEEK_END);
+	int total_length = ftell(blog);
+	int body_length = total_length - title_length;
+	fseek(blog, title_length, SEEK_SET);
+	char *buffer = (char *)malloc(body_length + 3);
+	fread(buffer, 1, body_length, blog);
+
+	int key_length = title_length -1;
+	title[key_length] = '\0';
+
+	int msg_length = 6 + key_length + body_length;
+	char *msg = (char*)malloc(msg_length);
+	sprintf(msg, "SET %s %s", title, buffer);
+
+	test(serverfd, msg, "OK\r\n");
+
+	char *get_msg = (char*)malloc(5 + body_length);
+	sprintf(get_msg, "GET %s", title);
+	buffer[body_length] = '\r';
+	buffer[body_length + 1] = '\n';
+	buffer[body_length +2] = '\0';
+	test(serverfd, get_msg, buffer);
+
+	free(get_msg);
+	free(msg);
+	free(buffer);
+	fclose(blog);
+	return 0;
+}
+
+int is_data_in_file(char *data, FILE *file){
+	if(data == NULL || file == NULL){
+		printf("is_data_in_file: invalid file or data.\n");
+		return -1;
+	}
+	int find_flag = 0;
+	int data_length = strlen(data);
+	int predict_read_length = data_length + 1;
+	int read_length = 0;
+	fread(&read_length, 4, 1, file);
+	while(0 == feof(file)){
+		if(read_length == predict_read_length){
+			char *buffer = malloc(read_length);
+			fread(buffer, read_length, 1, file);
+			buffer[read_length - 1] = '\0';
+			if(0 == strcmp(data, buffer)){
+				find_flag = 1;
+				printf("%s\n", buffer);
+			}
+			free(buffer);
+		}	
+		else{
+			fseek(file, read_length, SEEK_CUR);
+		}
+		fread(&read_length, 4, 1, file);
+	} 
+	fseek(file, 0, SEEK_SET);
+	return find_flag;
+}
+
+
+int test_save(int serverfd){
+	if(serverfd < 0) return -1;
+	test(serverfd, "SET NAME WANGAIWU", "OK\r\n");
+	test(serverfd, "SET GENDER MAN", "OK\r\n");
+	test(serverfd, "SET HEIGHT 170", "OK\r\n");
+	test(serverfd, "SET WEIGHT 50KG", "OK\r\n");
+	test(serverfd, "SAVE", "OK\r\n");
+	FILE *data = fopen("./data", "rb");
+	if(data == NULL){
+		printf("fopen failed.\n");
+		return -1;
+	}
+	int flag = 1;
+
+	flag &= is_data_in_file("NAME WANGAIWU", data);
+	flag &= is_data_in_file("GENDER MAN", data);
+	flag &= is_data_in_file("HEIGHT 170", data);
+	flag &= is_data_in_file("WEIGHT 50KG", data);
+	if(flag){
+		printf("test save passed.\n");
+	}
+	else{
+		printf("test save failed.\n");
+	}
+
+	fclose(data);
+	return flag;
+}
+
+int test_log(int serverfd){
+	if(serverfd < 0) return -1;
+	test(serverfd, "MOD NAME WANGAI", "OK\r\n");
+	test(serverfd, "MOD GENDER WOMAN", "OK\r\n");
+	test(serverfd, "MOD HEIGHT 190", "OK\r\n");
+	test(serverfd, "MOD WEIGHT 500KG", "OK\r\n");
+	FILE *data = fopen("./log", "rb");
+	if(data == NULL){
+		printf("fopen failed.\n");
+		return -1;
+	}
+	int flag = 1;
+
+	flag &= is_data_in_file("MOD NAME WANGAI", data);
+	flag &= is_data_in_file("MOD GENDER MWOAN", data);
+	flag &= is_data_in_file("MOD HEIGHT 190", data);
+	flag &= is_data_in_file("MOD WEIGHT 500KG", data);
+	if(flag){
+		printf("test log passed.\n");
+	}
+	else{
+		printf("test log failed.\n");
+	}
+
+	fclose(data);
+	return flag;
+}
+
+int test_peer(int master_fd, int servant_fd){
+	if(master_fd < 0 || servant_fd < 0){
+		printf("invalid fd.\n");
+		return -1;
+	}
+	test(master_fd, "SET CPU AMD", "OK\r\n");
+	test(servant_fd, "SET PHONE VIVO", "OK\r\n");
+
+	test(servant_fd, "GET CPU", "AMD\r\n");
+	test(master_fd, "GET PHONE", "VIVO\r\n");
+	return 0;
+}
+
 int main(int argc, char *argv[]) {
 
 	if (argc != 4) {
@@ -239,18 +414,30 @@ int main(int argc, char *argv[]) {
 
 	int connfd = connect_tcpserver(ip, port);
 
-	if (mode == 0) {
-		rbtree_testcase_1w(connfd);
-	} else if (mode == 1) {
-		rbtree_testcase_3w(connfd);
-	} else if (mode == 2) {
-		array_testcase_1w(connfd);
-	} else if (mode == 3) {
-		hash_testcase(connfd);
+	// if (mode == 0) {
+	// 	rbtree_testcase_1w(connfd);
+	// } else if (mode == 1) {
+	// 	rbtree_testcase_3w(connfd);
+	// } else if (mode == 2) {
+	// 	array_testcase_1w(connfd);
+	// } else if (mode == 3) {
+	// 	hash_testcase(connfd);
+	// }
+	if(mode == 0)
+		test_mult_statement(connfd);
+	else if(mode == 1)
+		test_blog_insert(connfd);
+	else if(mode == 2)
+		test_save(connfd);
+	else if(mode == 3)
+		test_log(connfd);
+	else if(mode == 4){
+		int servantfd = connect_tcpserver(ip, port +1);
+		test_peer(connfd, servantfd);
 	}
+	
 
 	return 0;
-	
 }
 
 

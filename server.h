@@ -7,8 +7,6 @@
 
 #define BUFFER_LENGTH		1024
 
-#define ENABLE_HTTP			0
-#define ENABLE_WEBSOCKET	0
 #define ENABLE_KVSTORE		1
 
 
@@ -38,15 +36,6 @@ struct conn {
 #endif
 };
 
-#if ENABLE_HTTP
-int http_request(struct conn *c);
-int http_response(struct conn *c);
-#endif
-
-#if ENABLE_WEBSOCKET
-int ws_request(struct conn *c);
-int ws_response(struct conn *c);
-#endif
 
 #if ENABLE_KVSTORE
 int kvs_request(struct conn *c);

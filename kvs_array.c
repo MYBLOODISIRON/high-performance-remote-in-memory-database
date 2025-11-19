@@ -2,7 +2,6 @@
 
 #include "kvstore.h"
 
-
 // singleton
 
 kvs_array_t global_array = {0};
@@ -34,6 +33,23 @@ void kvs_array_destory(kvs_array_t *inst) {
 
 }
 
+char* kvs_array_get(kvs_array_t *inst, char *key) {
+
+	if (inst == NULL || key == NULL) return NULL;
+
+	int i = 0;
+	for (i = 0;i < inst->total;i ++) {
+		if (inst->table[i].key == NULL) {
+			continue;
+		}
+
+		if (strcmp(inst->table[i].key, key) == 0) {
+			return inst->table[i].value;
+		}
+	}
+
+	return NULL;
+}
 
 /*
  * @return: <0, error; =0, success; >0, exist
@@ -81,23 +97,6 @@ int kvs_array_set(kvs_array_t *inst, char *key, char *value) {
 	return 0;
 }
 
-char* kvs_array_get(kvs_array_t *inst, char *key) {
-
-	if (inst == NULL || key == NULL) return NULL;
-
-	int i = 0;
-	for (i = 0;i < inst->total;i ++) {
-		if (inst->table[i].key == NULL) {
-			continue;
-		}
-
-		if (strcmp(inst->table[i].key, key) == 0) {
-			return inst->table[i].value;
-		}
-	}
-
-	return NULL;
-}
 
 
 /*
@@ -187,3 +186,214 @@ int kvs_array_exist(kvs_array_t *inst, char *key) {
 }
 
 
+static void init_engine(void *arg){
+	kvs_array_create(&global_array);
+}
+
+static void destory_engine(void){
+	kvs_array_destory(&global_array);
+}
+
+static int set(char *key, char* value){
+	return kvs_array_set(&global_array, key, value);
+}
+
+static char* get(char *key){
+	return kvs_array_get(&global_array, key);
+}
+
+static int mod(char *key, char* value){
+	return kvs_array_mod(&global_array, key, value);
+}
+
+static int del(char *key){
+	return kvs_array_del(&global_array, key);
+}
+
+static int exist(char *key){
+	return kvs_array_exist(&global_array, key);
+}
+
+
+extern int clean_log(char *path);
+
+int save_kv_to_file(char *key, char*value, FILE*file){
+	if(key == NULL || value == NULL || file == NULL){
+		return -1;
+	}
+	int key_length = strlen(key);
+	int value_length = strlen(value);
+	int kv_length = key_length + value_length + 2;
+	fwrite(&kv_length, 4, 1, file);
+	fprintf(file, "%s %s\n", key, value);
+	
+	return 0;
+}
+/*
+ *retun value 0 is success, other is failed.
+ *default path is ./data
+*/
+static int save(char *path){
+	if(path == NULL)
+		path = "./data";
+	FILE *file = fopen(path, "wb");
+	if(file == NULL){
+		printf("save failed.\n");
+		return -1;
+	}
+	kvs_array_item_t *pair = NULL;
+	for(int i = 0; i < global_array.total; i++){
+		pair = global_array.table + i;
+		if(pair->key == NULL) continue;
+		// fputs(pair->key, file);
+		// fputs("::", file);
+		// fputs(pair->value, file);
+		// fputs("\n",file);
+		save_kv_to_file(pair->key, pair->value, file);
+	}
+	fclose(file);
+	clean_log(NULL);
+	return 0;
+}
+
+
+static int load_from_file(char *path){
+	if(path == NULL) path = "./data";
+	FILE* file = fopen(path, "rb");
+	if(file == NULL){
+		printf("load failed.\n");
+		return -1;
+	}
+
+	int kv_length = 0;
+	fread(&kv_length, 4, 1, file);
+	while(0 == feof(file)){
+		char *buffer = kvs_malloc(kv_length);
+		fread(buffer, kv_length, 1, file);
+		buffer[kv_length - 1] = '\0';
+		char *key = strtok(buffer, " ");
+		char *value = buffer + strlen(key) + 1;
+		set(key, value);
+		kvs_free(buffer);
+		fread(&kv_length, 4, 1, file);
+	}
+
+	// char buffer[LINE_MAX];
+	// while(NULL != fgets(buffer, LINE_MAX, file)){
+	// 	int length = strlen(buffer);
+	// 	buffer[length -1] = '\0';
+	// 	char *key = strtok(buffer, "::");
+	// 	char *value = strtok(NULL, "::");
+	// 	if(key == NULL || value == NULL) continue;
+	// 	set(key, value);
+	// }
+
+	fclose(file);
+	return 0;
+}
+
+int cmd_log(char *path, char *cmd, char *key, char *value){
+	if(cmd == NULL || key == NULL){
+		printf("invalid cmd or value.\n");
+		return -1;
+	}
+	if(value == NULL) value = "";
+	if(path == NULL) path = "./log";
+	
+	int logfd = open(path, O_RDWR | O_APPEND | O_CREAT, 0644);
+	if(logfd < 0){
+		printf("log failed.\n");
+		return -1;
+	}
+
+	int cmd_length = strlen(cmd) + strlen(key) + strlen(value) + 3;
+	char *cmd_buffer = (char *)kvs_malloc(cmd_length);
+	sprintf(cmd_buffer, "%s %s %s\n", cmd, key, value);
+	write(logfd, &cmd_length, 4);
+	write(logfd, cmd_buffer, cmd_length);
+	kvs_free(cmd_buffer);
+
+	// char buffer[1024];
+	// memset(buffer, 0, 1024);
+	// sprintf(buffer, "%s %s %s\n", cmd, key, value);
+	// write(logfd, buffer, strlen(buffer));
+	close(logfd);
+	return 0;
+}
+
+extern int kvs_split_token(char *msg, char *tokens[]);
+extern char* kvs_filter_protocol(char **tokens, int count, int *response_length, int fd);
+int recovery(char *path){
+	if(path == NULL) path = "./log";
+	kvs_engine->status |= KVS_ENGINE_STATUS_RECOVERING_MASK;
+	FILE *log = fopen(path, "rb");
+	if(log == NULL){
+		printf("recovery failed.\n");
+		return -1;
+	}
+
+	char *response = NULL;
+	int response_length = 0;
+	int statement_length = 0;
+	int token_count = 0;
+	char *tokens[3];
+	fread(&statement_length, 4, 1, log);
+	while(0 == feof(log)){
+		char *statement_buffer = kvs_malloc(statement_length);
+		fread(statement_buffer, statement_length, 1, log);
+		statement_buffer[statement_length - 1] = '\0';
+		token_count = kvs_split_token(statement_buffer, tokens);
+		response = kvs_filter_protocol(tokens, token_count, &response_length, 0);
+		if(0 != strcmp(response, "OK")){
+			printf("recovery failed.\n");
+			goto free;
+		}
+		free:
+		kvs_free(statement_buffer);
+		fread(&statement_length, 4, 1, log);
+	}
+
+
+
+	// char buffer[LINE_MAX];
+	// char response[64];
+	// while(NULL != fgets(buffer, LINE_MAX, log)){
+	// 	int length = strlen(buffer);
+	// 	buffer[length -1] = '\0';
+	// 	kvs_protocol(buffer, length -1, response);
+	// 	if(0 != strcmp(response, "OK\r\n")){
+	// 		printf("recovery error.\n");
+	// 		return -1;
+	// 	}
+	// }
+
+	fclose(log);
+	kvs_engine->status &= ~(KVS_ENGINE_STATUS_RECOVERING_MASK);
+	return 0;
+}
+
+int clean_log(char *path){
+
+	if(path == NULL) path = "./log";
+	int logfd = open(path, O_WRONLY | O_TRUNC | O_CREAT);
+	if(logfd < 0){
+		printf("clean log failed.\n");
+		return -1;
+	}
+	close(logfd);
+	return 0;
+}
+kvs_engine_t kvs_engine_array = {
+	.status = 0,
+	.init_engine = init_engine,
+	.destory_engine = destory_engine,
+	.set = set,
+	.get = get,
+	.mod = mod,
+	.del = del,
+	.exist = exist,
+	.save = save,
+	.load_from_file = load_from_file,
+	.log = cmd_log,
+	.recovery = recovery,
+};

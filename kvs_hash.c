@@ -32,8 +32,9 @@ static int _hash(char *key, int size) {
 		i ++;
 	}
 
-	return sum % size;
-
+	int ret = sum % size;
+	if(ret < 0)ret += size;
+	return ret;
 }
 
 hashnode_t *_create_node(char *key, char *value) {
@@ -115,7 +116,6 @@ int kvs_hash_set(kvs_hash_t *hash, char *key, char *value) {
 	if (!hash || !key || !value) return -1;
 
 	int idx = _hash(key, MAX_TABLE_SIZE);
-
 	hashnode_t *node = hash->nodes[idx];
 #if 1
 	while (node != NULL) {
@@ -283,3 +283,117 @@ int main() {
 #endif
 
 
+static void init_engine(void* arg){
+	kvs_hash_create(&global_hash);
+}
+
+static void destory_engine(void){
+	kvs_hash_destory(&global_hash);
+}
+
+static int set(char *key, char *value){
+	return kvs_hash_set(&global_hash, key, value);
+}
+
+static char* get(char *key){
+	return kvs_hash_get(&global_hash, key);
+}
+
+static int mod(char *key, char *value){
+	return kvs_hash_mod(&global_hash, key, value);
+}
+
+static int del(char *key){
+	return kvs_hash_del(&global_hash, key);
+}
+
+static int exist(char *key){
+	return kvs_hash_exist(&global_hash, key);
+}
+
+extern int save_kv_to_file(char *key, char *value, FILE* file);
+extern int clean_log(char *path);
+static int save(char *path){
+	if(path == NULL) path = "./data";
+	FILE *file = fopen(path, "w");
+	if(file == NULL){
+		printf("save failed.\n");
+		return -1;
+	}
+
+
+	hashnode_t* *bucket = global_hash.nodes;
+	for(int i = 0; i < MAX_TABLE_SIZE; i++){
+		hashnode_t* node = *(bucket+i);
+		while(node != NULL){
+			char *key = node->key;
+			char *value = node->value;
+			node = node->next;
+			if(key == NULL || value == NULL){
+				continue;
+			}
+			// fputs(key, file);
+			// fputs("::", file);
+			// fputs(value, file);
+			// fputs("\n", file);
+			save_kv_to_file(key,value, file);
+		}
+	}
+
+
+	fclose(file);
+	clean_log(NULL);
+	return 0;
+}
+
+
+static int load_from_file(char *path){
+	if(path == NULL) path = "./data";
+	FILE* file = fopen(path, "r");
+	if(file == NULL){
+		printf("load failed.\n");
+		return -1;
+	}
+	// char buffer[LINE_MAX];
+	// while(NULL != fgets(buffer, LINE_MAX, file)){
+	// 	int length = strlen(buffer);
+	// 	buffer[length -1] = '\0';
+	// 	char *key = strtok(buffer, "::");
+	// 	char *value = strtok(NULL, "::");
+	// 	if(key == NULL || value == NULL) continue;
+	// 	set(key, value);
+	// }
+
+
+	int kv_length = 0;
+	fread(&kv_length, 4, 1, file);
+	while(0 == feof(file)){
+		char *buffer = kvs_malloc(kv_length);
+		fread(buffer, kv_length, 1, file);
+		buffer[kv_length - 1] = '\0';
+		char *key = strtok(buffer, " ");
+		char *value = buffer + strlen(key) + 1;
+		set(key, value);
+		kvs_free(buffer);
+		fread(&kv_length, 4, 1, file);
+	}
+	fclose(file);
+	return 0;
+}
+
+extern int cmd_log(char *path, char *cmd, char *key, char *value);
+extern int recovery(char *path);
+kvs_engine_t kvs_engine_hash = {
+	.status = 0,
+	.init_engine = init_engine,
+	.destory_engine = destory_engine,
+	.set = set,
+	.get = get,
+	.mod = mod,
+	.del = del,
+	.exist = exist,
+	.save = save,
+	.load_from_file = load_from_file,
+	.log = cmd_log,
+	.recovery = recovery,
+};
