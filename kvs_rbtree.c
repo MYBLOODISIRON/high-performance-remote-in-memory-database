@@ -514,7 +514,7 @@ int kvs_rbtree_del(kvs_rbtree_t *inst, char *key) {
 	if (!node) return 1; // no exist
 	
 	rbtree_node *cur = rbtree_delete(inst, node);
-	free(cur);
+	kvs_free(cur);
 
 	return 0;
 }

@@ -16,11 +16,11 @@ extern kvs_hash_t global_hash;
 #endif
 
 void *kvs_malloc(size_t size) {
-	return malloc(size);
+	return mp_malloc(&global_mp, size);
 }
 
-void kvs_free(void *ptr) {
-	return free(ptr);
+int kvs_free(void *ptr) {
+	return mp_free(&global_mp, ptr);
 }
 
 kvs_engine_t *kvs_engine;
@@ -540,10 +540,6 @@ int kvs_protocol(kvs_connection_t *conn) {
 		conn -> send_msg_length = send_buffer_length;
 
 	}
-	else {
-		printf("peer msg is processed. %s\n", conn -> recv_buffer);
-		printf("send msg length is %d\n", conn -> send_msg_length);
-	}
 	return total_response_length;
 }
 
@@ -612,7 +608,7 @@ int main(int argc, char *argv[]) {
 		master_address = argv[4];
 		master_port = atoi(argv[5]);
 	}
-
+	mp_init(&global_mp);
 	select_kvs_engine(engine);
 	kvs_engine->init_engine(NULL);
 	kvs_engine->load_from_file(NULL);
@@ -626,4 +622,5 @@ int main(int argc, char *argv[]) {
 #endif
 
 	kvs_engine->destory_engine();
+	mp_destory(&global_mp);
 }

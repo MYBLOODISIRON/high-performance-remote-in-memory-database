@@ -14,6 +14,7 @@
 #include <fcntl.h>
 
 #include "peer.h"
+#include "memory_pool.h"
 
 #define NETWORK_REACTOR 	0
 #define NETWORK_PROACTOR	1
@@ -196,7 +197,7 @@ extern kvs_engine_t kvs_engine_hash;
 
 
 void *kvs_malloc(size_t size);
-void kvs_free(void *ptr);
+int kvs_free(void *ptr);
 
 #endif
 

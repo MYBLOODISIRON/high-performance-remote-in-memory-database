@@ -1,1 +1,1 @@
-./kvstore 9999 0
+./kvstore 9999 1

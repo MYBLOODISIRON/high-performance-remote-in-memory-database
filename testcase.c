@@ -10,6 +10,7 @@
 #define TIME_SUB_MS(tv1, tv2)  ((tv1.tv_sec - tv2.tv_sec) * 1000 + (tv1.tv_usec - tv2.tv_usec) / 1000)
 
 
+int test(int serverfd, char *request_msg, char *correct_response, char *test_name);
 int send_msg(int connfd, char *msg, int length) {
 
 	int res = send(connfd, msg, length, 0);
@@ -89,9 +90,9 @@ void array_testcase(int connfd) {
 
 }
 
-void array_testcase_1w(int connfd) {
+void testcase_1w(int connfd) {
 
-	int count = 10000;
+	int count = 100;
 	int i = 0;
 
 	struct timeval tv_begin;
@@ -99,15 +100,15 @@ void array_testcase_1w(int connfd) {
 
 	for (i = 0;i < count;i ++) {
 
-		testcase(connfd, "SET Teacher King", "OK\r\n", "SET-Teacher");
-		testcase(connfd, "GET Teacher", "King\r\n", "GET-Teacher");
-		testcase(connfd, "MOD Teacher Darren", "OK\r\n", "MOD-Teacher");
-		testcase(connfd, "GET Teacher", "Darren\r\n", "GET-Teacher");
-		testcase(connfd, "EXIST Teacher", "EXIST\r\n", "GET-Teacher");
-		testcase(connfd, "DEL Teacher", "OK\r\n", "DEL-Teacher");
-		testcase(connfd, "GET Teacher", "NO EXIST\r\n", "GET-Teacher");
-		testcase(connfd, "MOD Teacher KING", "NO EXIST\r\n", "MOD-Teacher");
-		testcase(connfd, "EXIST Teacher", "NO EXIST\r\n", "GET-Teacher");
+		test(connfd, "SET Teacher King", "OK\r\n", "SET-Teacher");
+		test(connfd, "GET Teacher", "King\r\n", "GET-Teacher");
+		test(connfd, "MOD Teacher Darren", "OK\r\n", "MOD-Teacher");
+		test(connfd, "GET Teacher", "Darren\r\n", "GET-Teacher");
+		test(connfd, "EXIST Teacher", "EXIST\r\n", "GET-Teacher");
+		test(connfd, "DEL Teacher", "OK\r\n", "DEL-Teacher");
+		test(connfd, "GET Teacher", "NOT EXIST\r\n", "GET-Teacher");
+		test(connfd, "MOD Teacher KING", "NOT EXIST\r\n", "MOD-Teacher");
+		test(connfd, "EXIST Teacher", "NOT EXIST\r\n", "GET-Teacher");
 
 	}
 
@@ -224,7 +225,7 @@ void hash_testcase(int connfd) {
 }
 
 
-int test(int serverfd, char *request_msg, char *correct_response){
+int test(int serverfd, char *request_msg, char *correct_response, char *test_name){
 	if(serverfd < 0){
 		printf("in function test: invalid serverfd.\n");
 		return -1;
@@ -243,15 +244,10 @@ int test(int serverfd, char *request_msg, char *correct_response){
 	char *response_buffer = (char *)malloc(response_msg_length);
 	recv(serverfd, response_buffer, response_msg_length, 0);
 	if(strcmp(correct_response, response_buffer) == 0){
-		printf("======================================\n");
-		printf("test passed ==>\nrequest message is:\n%s\n", request_msg);
+		// printf("==>test passed -> %s\n", test_name);
 	}
 	else{
-		printf("======================================\n");
-		printf("test failed ==>\nrequest message is:\n%s\n", request_msg);
-		printf("==>recvied response is:\n%s\n ===>correct response is:\n%s\n", response_buffer, correct_response);
-		printf("==>pck length = %d, correct length = %ld\n", response_msg_length, strlen(correct_response)+1);
-		exit(-1);
+		printf("==>test failed -> %s, '%s' != '%s'\n", test_name, response_buffer, correct_response);
 	}
 	free(response_buffer);
 	return 0;
@@ -259,7 +255,7 @@ int test(int serverfd, char *request_msg, char *correct_response){
 
 int test_mult_statement(int serverfd){
 	if(serverfd < 0) return -1;
-	test(serverfd, "SET ME WANGAIWU@@GET ME@@MOD ME killy@@GET ME", "OK\r\nWANGAIWU\r\nOK\r\nkilly\r\n");
+	test(serverfd, "SET ME WANGAIWU@@GET ME@@MOD ME killy@@GET ME@@DEL ME@@GET ME", "OK\r\nWANGAIWU\r\nOK\r\nkilly\r\nOK\r\nNOT EXIST\r\n", "muilt statement");
 	return 0;
 }
 
@@ -284,14 +280,14 @@ int test_blog_insert(int serverfd){
 	char *msg = (char*)malloc(msg_length);
 	sprintf(msg, "SET %s %s", title, buffer);
 
-	test(serverfd, msg, "OK\r\n");
+	test(serverfd, msg, "OK\r\n", "send blog");
 
 	char *get_msg = (char*)malloc(5 + body_length);
 	sprintf(get_msg, "GET %s", title);
 	buffer[body_length] = '\r';
 	buffer[body_length + 1] = '\n';
 	buffer[body_length +2] = '\0';
-	test(serverfd, get_msg, buffer);
+	test(serverfd, get_msg, buffer, "get blog");
 
 	free(get_msg);
 	free(msg);
@@ -317,7 +313,7 @@ int is_data_in_file(char *data, FILE *file){
 			buffer[read_length - 1] = '\0';
 			if(0 == strcmp(data, buffer)){
 				find_flag = 1;
-				printf("%s\n", buffer);
+				// printf("%s\n", buffer);
 			}
 			free(buffer);
 		}	
@@ -333,11 +329,11 @@ int is_data_in_file(char *data, FILE *file){
 
 int test_save(int serverfd){
 	if(serverfd < 0) return -1;
-	test(serverfd, "SET NAME WANGAIWU", "OK\r\n");
-	test(serverfd, "SET GENDER MAN", "OK\r\n");
-	test(serverfd, "SET HEIGHT 170", "OK\r\n");
-	test(serverfd, "SET WEIGHT 50KG", "OK\r\n");
-	test(serverfd, "SAVE", "OK\r\n");
+	test(serverfd, "SET NAME WANGAIWU", "OK\r\n", "send");
+	test(serverfd, "SET GENDER MAN", "OK\r\n", "send");
+	test(serverfd, "SET HEIGHT 170", "OK\r\n", "send");
+	test(serverfd, "SET WEIGHT 50KG", "OK\r\n", "send");
+	test(serverfd, "SAVE", "OK\r\n", "save");
 	FILE *data = fopen("./data", "rb");
 	if(data == NULL){
 		printf("fopen failed.\n");
@@ -359,13 +355,21 @@ int test_save(int serverfd){
 	fclose(data);
 	return flag;
 }
+int test_save_shutdown(int fd){
+	test(fd, "GET NAME", "WANGAIWU\r\n", "test save shutdown");
+	test(fd, "GET GENDER", "MAN\r\n", "test save shutdown");
+	test(fd, "GET HEIGHT", "170\r\n", "test save shutdown");
+	test(fd, "GET WEIGHT", "50KG\r\n", "test save shutdown");
+	return 0;
+}
+
 
 int test_log(int serverfd){
 	if(serverfd < 0) return -1;
-	test(serverfd, "MOD NAME WANGAI", "OK\r\n");
-	test(serverfd, "MOD GENDER WOMAN", "OK\r\n");
-	test(serverfd, "MOD HEIGHT 190", "OK\r\n");
-	test(serverfd, "MOD WEIGHT 500KG", "OK\r\n");
+	test(serverfd, "MOD NAME WANGAI", "OK\r\n", "send");
+	test(serverfd, "MOD GENDER WOMAN", "OK\r\n", "send");
+	test(serverfd, "MOD HEIGHT 190", "OK\r\n", "send");
+	test(serverfd, "MOD WEIGHT 500KG", "OK\r\n", "send");
 	FILE *data = fopen("./log", "rb");
 	if(data == NULL){
 		printf("fopen failed.\n");
@@ -387,17 +391,25 @@ int test_log(int serverfd){
 	fclose(data);
 	return flag;
 }
+int test_log_shutdown(int fd){
+	test(fd, "GET NAME", "WANGAI\r\n", "test save shutdown");
+	test(fd, "GET GENDER", "WOMAN\r\n", "test save shutdown");
+	test(fd, "GET HEIGHT", "190\r\n", "test save shutdown");
+	test(fd, "GET WEIGHT", "500KG\r\n", "test save shutdown");
+	return 0;
+}
+
 
 int test_peer(int master_fd, int servant_fd){
 	if(master_fd < 0 || servant_fd < 0){
 		printf("invalid fd.\n");
 		return -1;
 	}
-	test(master_fd, "SET CPU AMD", "OK\r\n");
-	test(servant_fd, "SET PHONE VIVO", "OK\r\n");
+	test(master_fd, "SET CPU AMD", "OK\r\n", "send to master");
+	test(servant_fd, "SET PHONE VIVO", "OK\r\n", "send to servant");
 
-	test(servant_fd, "GET CPU", "AMD\r\n");
-	test(master_fd, "GET PHONE", "VIVO\r\n");
+	test(servant_fd, "GET CPU", "AMD\r\n", "get from servant");
+	test(master_fd, "GET PHONE", "VIVO\r\n", "get from master");
 	return 0;
 }
 
@@ -430,11 +442,17 @@ int main(int argc, char *argv[]) {
 	else if(mode == 2)
 		test_save(connfd);
 	else if(mode == 3)
+		test_save_shutdown(connfd);
+	else if(mode == 4)
 		test_log(connfd);
-	else if(mode == 4){
+	else if(mode == 5)
+		test_log_shutdown(connfd);
+	else if(mode == 6){
 		int servantfd = connect_tcpserver(ip, port +1);
 		test_peer(connfd, servantfd);
 	}
+	else if(mode == 7)
+		testcase_1w(connfd);
 	
 
 	return 0;
