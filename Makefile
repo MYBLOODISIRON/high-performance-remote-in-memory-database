@@ -1,6 +1,6 @@
 
 CC = gcc
-FLAGS = -I ./NtyCo/core/ -L ./NtyCo/ -lntyco -lpthread -luring -ldl
+FLAGS = -I ./NtyCo/core/ -I /usr/include/jemalloc -L /usr/lib/jemalloc -L ./NtyCo/ -lntyco -lpthread -luring -ldl -ljemalloc 
 SRCS = kvstore.c ntyco.c proactor.c reactor.c kvs_array.c kvs_rbtree.c kvs_hash.c peer.c memory_pool.c
 TESTCASE_SRCS = testcase.c
 TARGET = kvstore

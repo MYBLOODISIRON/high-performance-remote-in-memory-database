@@ -1,6 +1,8 @@
-
 #include "kvstore.h"
 
+
+
+#include <jemalloc/jemalloc.h>
 
 kvs_connection_t * connections[KVS_MAX_CONNECTION];
 #if ENABLE_ARRAY
@@ -16,11 +18,25 @@ extern kvs_hash_t global_hash;
 #endif
 
 void *kvs_malloc(size_t size) {
+	#if MP == MP_MY_MP
 	return mp_malloc(&global_mp, size);
+	#elif MP == MP_SYSTEM
+	return malloc(size);
+	#elif MP == MP_JEMALLOC
+	return je_malloc(size);
+	#endif
 }
 
 int kvs_free(void *ptr) {
+	#if MP == MP_MY_MP
 	return mp_free(&global_mp, ptr);
+	#elif MP == MP_SYSTEM
+	free(ptr);
+	return 0;
+	#elif MP == MP_JEMALLOC
+	je_free(ptr);	
+	return 0;
+	#endif
 }
 
 kvs_engine_t *kvs_engine;

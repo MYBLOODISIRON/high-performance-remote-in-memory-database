@@ -31,7 +31,6 @@
 #define ENABLE_HASH			1
 
 
-#define LINE_MAX 2048
 #define KVS_STATEMENT_SEPARATOR "@@"
 #define KVS_RESPONSE_MSG_SEPARATOR "\r\n"
 

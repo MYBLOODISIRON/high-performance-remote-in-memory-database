@@ -3,6 +3,12 @@
 
 #include <stdio.h>
 
+#define MP_SYSTEM 0
+#define MP_JEMALLOC 1
+#define MP_MY_MP 2
+
+#define MP MP_MY_MP
+
 typedef struct mp_page_s{
     char *start, *edge;
     char* free_list_head;
