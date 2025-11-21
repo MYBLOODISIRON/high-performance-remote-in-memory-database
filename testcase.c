@@ -90,7 +90,7 @@ void array_testcase(int connfd) {
 
 }
 
-void testcase_1w(int connfd) {
+void testcase_100(int connfd) {
 
 	int count = 100;
 	int i = 0;
@@ -244,7 +244,7 @@ int test(int serverfd, char *request_msg, char *correct_response, char *test_nam
 	char *response_buffer = (char *)malloc(response_msg_length);
 	recv(serverfd, response_buffer, response_msg_length, 0);
 	if(strcmp(correct_response, response_buffer) == 0){
-		// printf("==>test passed -> %s\n", test_name);
+		printf("==>test passed -> %s\n", test_name);
 	}
 	else{
 		printf("==>test failed -> %s, '%s' != '%s'\n", test_name, response_buffer, correct_response);
@@ -378,7 +378,7 @@ int test_log(int serverfd){
 	int flag = 1;
 
 	flag &= is_data_in_file("MOD NAME WANGAI", data);
-	flag &= is_data_in_file("MOD GENDER MWOAN", data);
+	flag &= is_data_in_file("MOD GENDER WOMAN", data);
 	flag &= is_data_in_file("MOD HEIGHT 190", data);
 	flag &= is_data_in_file("MOD WEIGHT 500KG", data);
 	if(flag){
@@ -452,7 +452,7 @@ int main(int argc, char *argv[]) {
 		test_peer(connfd, servantfd);
 	}
 	else if(mode == 7)
-		testcase_1w(connfd);
+		testcase_100(connfd);
 	
 
 	return 0;
