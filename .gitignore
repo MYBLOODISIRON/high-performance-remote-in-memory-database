@@ -1,2 +1,5 @@
 # 忽略.vscode
 .vscode/
+# 忽略bin目录和objs目录
+bin/
+objs/
