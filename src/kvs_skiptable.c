@@ -119,21 +119,21 @@ bool search(SkipList* skipList, int key) {
     }
 }
 
-int main() {
-    SkipList* skipList = createSkipList();
+// int main() {
+//     SkipList* skipList = createSkipList();
     
-    insert(skipList, 3, 30);
-    insert(skipList, 6, 60);
-    insert(skipList, 2, 20);
-    insert(skipList, 4, 40);
+//     insert(skipList, 3, 30);
+//     insert(skipList, 6, 60);
+//     insert(skipList, 2, 20);
+//     insert(skipList, 4, 40);
 
-    display(skipList);
+//     display(skipList);
 
-    search(skipList, 3);
-    search(skipList, 7);
+//     search(skipList, 3);
+//     search(skipList, 7);
 
-   return 0;
-}
+//    return 0;
+// }
 
 
 
