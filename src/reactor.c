@@ -31,17 +31,6 @@
 
 static msg_handler kvs_handler;
 
-int kvs_request(struct conn *c) {
-
-	// c->wlength = kvs_handler(c->rbuffer, c->rlength, c->wbuffer);
-
-}
-
-int kvs_response(struct conn *c) {
-
-	
-
-}
 
 
 #endif
@@ -81,7 +70,7 @@ int set_event(int fd, int event, int flag) {
 		
 	}
 	
-
+	return 0;
 }
 
 
@@ -100,6 +89,7 @@ int event_register(int fd, int event) {
 	conn_list[fd].wlength = 0;
 
 	set_event(fd, event, 1);
+	return 0;
 }
 
 
@@ -122,7 +112,6 @@ int accept_cb(int fd) {
 		struct timeval current;
 		gettimeofday(&current, NULL);
 
-		int time_used = TIME_SUB_MS(current, begin);
 		memcpy(&begin, &current, sizeof(struct timeval));
 		
 

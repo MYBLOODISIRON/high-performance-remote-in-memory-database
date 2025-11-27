@@ -83,7 +83,7 @@ int ntyco_start(unsigned short port, msg_handler handler) {
 	nty_coroutine_create(&co, server, &port);
 
 	nty_schedule_run();
-
+	return 0;
 }
 
 
