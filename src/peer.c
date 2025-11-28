@@ -6,9 +6,10 @@
 #include<arpa/inet.h>
 #include<sys/socket.h>
 #include"kvstore.h"
+#include "peer.h"
+#include "kvs_connection.h"
 
 int peer_flag = 0; // 0 is master, 1 is servant;
-#define MAX_PEER 128
 int peers[MAX_PEER];
 char *master_address;
 unsigned short master_port;

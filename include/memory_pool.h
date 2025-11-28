@@ -1,13 +1,18 @@
-#ifndef __MEMORY_POOL_H_
-#define __MEMORY_POOL_H_
+#ifndef __MEMORY_POOL_H__
+#define __MEMORY_POOL_H__
 
 #include <stdio.h>
 
-#define MP_SYSTEM 0
+#define MP_SYSTEM   0
 #define MP_JEMALLOC 1
-#define MP_MY_MP 2
+#define MP_MY_MP    2
 
-#define MP MP_MY_MP
+#define MP  MP_MY_MP
+
+#if MP == MP_MY_MP
+
+#define MP_PAGE_SIZE    4096
+#define MP_BLOCK_SIZE   128
 
 typedef struct mp_page_s{
     char *start, *edge;
@@ -24,11 +29,13 @@ typedef struct mp_s{
     mp_page_t *pages;
     mp_huge_t *huges;
 }mp_t;
-extern int mp_init(mp_t *pool);
-extern int mp_destory(mp_t *pool);
-extern void* mp_malloc(mp_t *pool, size_t size);
-extern int mp_free(mp_t *pool, void* mem);
 
-extern mp_t global_mp;
+
+#endif
+
+extern int kvs_mp_init(void);
+extern int kvs_mp_destory(void);
+extern void* kvs_malloc(size_t size);
+extern int kvs_free(void *ptr);
 
 #endif

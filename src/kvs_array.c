@@ -1,8 +1,10 @@
-
-
-#include "kvstore.h"
+#include <stdlib.h>
+#include <stdio.h>
+#include <fcntl.h>
+#include "kvs_engine_array.h"
 
 // singleton
+#if ENABLE_ARRAY
 
 kvs_array_t global_array = {0};
 
@@ -245,10 +247,7 @@ static int save(char *path){
 	for(int i = 0; i < global_array.total; i++){
 		pair = global_array.table + i;
 		if(pair->key == NULL) continue;
-		// fputs(pair->key, file);
-		// fputs("::", file);
-		// fputs(pair->value, file);
-		// fputs("\n",file);
+
 		save_kv_to_file(pair->key, pair->value, file);
 	}
 	fclose(file);
@@ -278,16 +277,6 @@ static int load_from_file(char *path){
 		fread(&kv_length, 4, 1, file);
 	}
 
-	// char buffer[LINE_MAX];
-	// while(NULL != fgets(buffer, LINE_MAX, file)){
-	// 	int length = strlen(buffer);
-	// 	buffer[length -1] = '\0';
-	// 	char *key = strtok(buffer, "::");
-	// 	char *value = strtok(NULL, "::");
-	// 	if(key == NULL || value == NULL) continue;
-	// 	set(key, value);
-	// }
-
 	fclose(file);
 	return 0;
 }
@@ -313,10 +302,6 @@ int cmd_log(char *path, char *cmd, char *key, char *value){
 	write(logfd, cmd_buffer, cmd_length);
 	kvs_free(cmd_buffer);
 
-	// char buffer[1024];
-	// memset(buffer, 0, 1024);
-	// sprintf(buffer, "%s %s %s\n", cmd, key, value);
-	// write(logfd, buffer, strlen(buffer));
 	close(logfd);
 	return 0;
 }
@@ -353,20 +338,6 @@ int recovery(char *path){
 		fread(&statement_length, 4, 1, log);
 	}
 
-
-
-	// char buffer[LINE_MAX];
-	// char response[64];
-	// while(NULL != fgets(buffer, LINE_MAX, log)){
-	// 	int length = strlen(buffer);
-	// 	buffer[length -1] = '\0';
-	// 	kvs_protocol(buffer, length -1, response);
-	// 	if(0 != strcmp(response, "OK\r\n")){
-	// 		printf("recovery error.\n");
-	// 		return -1;
-	// 	}
-	// }
-
 	fclose(log);
 	kvs_engine->status &= ~(KVS_ENGINE_STATUS_RECOVERING_MASK);
 	return 0;
@@ -383,6 +354,7 @@ int clean_log(char *path){
 	close(logfd);
 	return 0;
 }
+
 kvs_engine_t kvs_engine_array = {
 	.status = 0,
 	.init_engine = init_engine,
@@ -397,3 +369,8 @@ kvs_engine_t kvs_engine_array = {
 	.log = cmd_log,
 	.recovery = recovery,
 };
+
+
+
+
+#endif

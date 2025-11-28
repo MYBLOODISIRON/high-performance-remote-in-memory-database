@@ -6,10 +6,9 @@
 #include <stdlib.h>
 #include <pthread.h>
 
+#include "kvs_engine_hash.h"
 
-#include "kvstore.h"
-
-
+#if ENABLE_HASH
 // Key, Value --> 
 // Modify 
 
@@ -397,3 +396,8 @@ kvs_engine_t kvs_engine_hash = {
 	.log = cmd_log,
 	.recovery = recovery,
 };
+
+
+
+
+#endif

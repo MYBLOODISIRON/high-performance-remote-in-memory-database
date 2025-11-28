@@ -2,11 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-
-#define MP_PAGE_SIZE 4096
-#define MP_BLOCK_SIZE 128
-
 #include "memory_pool.h"
+#if MP == MP_MY_MP
 
 mp_t global_mp;
 
@@ -51,26 +48,6 @@ int mp_restore_block(mp_page_t *page, void *block){
     page->free_list_head = (char*)block;
     return 0;
 }
-
-
-
-#define TEST_1 0
-#if TEST_1
-int main(){
-    mp_page_t *page = mp_get_new_page();
-    char *block = mp_get_block(page);
-    char *block1 = mp_get_block(page);
-    char *block2 = mp_get_block(page);
-    printf("%p\n", block);
-    printf("%p\n", block1);
-    printf("%p\n", block2);
-    mp_free_block(page, block);
-    block = mp_get_block(page);
-    printf("%p\n", block);
-    return 0;
-}
-#endif
-
 
 
 void* mp_alloc_block(mp_t *pool){
@@ -187,3 +164,43 @@ int mp_free(mp_t *pool, void* mem){
     return ret;
 }
 
+#endif
+
+int kvs_mp_init(void){
+    #if MP == MP_MY_MP
+        return mp_init(&global_mp);
+    #else
+        return 0;
+    #endif
+}
+
+int kvs_mp_destory(void){
+    #if MP == MP_MY_MP
+        return mp_destory(&global_mp);
+    
+    #else
+        return 0;
+    #endif
+}
+
+void *kvs_malloc(size_t size) {
+	#if MP == MP_MY_MP
+	    return mp_malloc(&global_mp, size);
+	#elif MP == MP_SYSTEM
+	    return malloc(size);
+	#elif MP == MP_JEMALLOC
+	    return je_malloc(size);
+	#endif
+}
+
+int kvs_free(void *ptr) {
+	#if MP == MP_MY_MP
+	    return mp_free(&global_mp, ptr);
+	#elif MP == MP_SYSTEM
+	    free(ptr);
+	    return 0;
+	#elif MP == MP_JEMALLOC
+	    je_free(ptr);	
+	    return 0;
+	#endif
+}
