@@ -1,4 +1,7 @@
 #include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+
 #include "kvs_engine.h"
 
 
@@ -30,4 +33,40 @@ kvs_engine_t *select_kvs_engine(int engine){
 			exit(-1);
 	}
 	return kvs_engine;
+}
+
+
+
+int kvs_engine_init(void){
+	#if ENABLE_ARRAY
+		kvs_engine_array.init_engine(NULL);
+	#endif
+	#if ENABLE_HASH
+		kvs_engine_hash.init_engine(NULL);
+	#endif
+	#if ENABLE_RBTREE
+		kvs_engine_rbtree.init_engine(NULL);
+	#endif
+	return 0;
+}
+
+int kvs_engine_destory(void){
+	#if ENABLE_ARRAY
+		kvs_engine_array.destory_engine();
+	#endif
+	#if ENABLE_HASH
+		kvs_engine_hash.destory_engine();
+	#endif
+	#if ENABLE_RBTREE
+		kvs_engine_rbtree.destory_engine();
+	#endif
+	return 0;
+}
+
+int kvs_engine_load(void){
+	#if ENABLE_ARRAY
+		kvs_engine_array.load_from_file("data/engine_array.data");
+	#endif
+	
+	return 0;
 }

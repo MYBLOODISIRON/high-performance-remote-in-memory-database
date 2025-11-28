@@ -1,8 +1,10 @@
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
+#include <unistd.h>
 #include <fcntl.h>
 #include "kvs_engine_array.h"
-
+#include "memory_pool.h"
 // singleton
 #if ENABLE_ARRAY
 

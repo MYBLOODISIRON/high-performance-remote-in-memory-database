@@ -8,6 +8,7 @@
 #include"kvstore.h"
 #include "peer.h"
 #include "kvs_connection.h"
+#include "memory_pool.h"
 
 int peer_flag = 0; // 0 is master, 1 is servant;
 int peers[MAX_PEER];

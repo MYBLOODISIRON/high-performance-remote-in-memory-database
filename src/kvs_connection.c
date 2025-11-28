@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "kvs_connection.h"
+#include "memory_pool.h"
 
 kvs_connection_t * connections[KVS_MAX_CONNECTION];
 

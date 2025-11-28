@@ -13,9 +13,11 @@
 #include <errno.h>
 #include <sys/time.h>
 #include <arpa/inet.h>
-#include "kvstore.h"
 
+#include "kvstore.h"
+#include "kvs_connection.h"
 #include "server.h"
+#include "peer.h"
 
 
 #define CONNECTION_SIZE			1024 // 1024 * 1024

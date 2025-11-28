@@ -7,6 +7,7 @@
 #include <pthread.h>
 
 #include "kvs_engine_hash.h"
+#include "memory_pool.h"
 
 #if ENABLE_HASH
 // Key, Value --> 

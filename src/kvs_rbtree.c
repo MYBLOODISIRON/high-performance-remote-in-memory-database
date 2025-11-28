@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "kvs_engine_rbtree.h"
+#include "memory_pool.h"
 #if ENABLE_RBTREE
 
 

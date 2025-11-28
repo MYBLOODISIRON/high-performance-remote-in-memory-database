@@ -1,4 +1,7 @@
 #include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <assert.h>
 #include "memory_pool.h"
 #include "kvs_engine.h"
 #include "peer.h"
@@ -47,11 +50,13 @@ int kvs_split_token(char *msg, char *tokens[]) {
 	int idx = 0;
 	char *token = strtok(msg, " ");
 	while(token != NULL){
-		tokens[idx++] = token;
-		if(idx < 2)
+		tokens[idx ++] = token;
+		if(idx < 2){
 			token = strtok(NULL, " ");
-		else
-			token = strtok(NULL, "@@@@");
+		}
+		else{
+			token = strtok(NULL, "\0");
+		}
 	}
 	return idx;
 }
