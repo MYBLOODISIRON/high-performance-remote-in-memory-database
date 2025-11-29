@@ -3,3 +3,5 @@
 # 忽略bin目录和objs目录
 bin/
 objs/
+data/
+log/
