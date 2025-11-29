@@ -29,7 +29,11 @@ typedef struct kvs_engine_s{
 extern kvs_engine_t *kvs_engine;
 
 extern kvs_engine_t* select_kvs_engine(int engine);
-
+extern int kvs_engine_init(void);
+extern int kvs_engine_destory(void);
+extern int kvs_engine_load_from_file(void);
+extern int kvs_engine_save_data(void);
+extern int kvs_engine_recovery(void);
 
 #include "kvs_engine_array.h"
 #include "kvs_engine_hash.h"

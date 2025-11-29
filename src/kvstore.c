@@ -12,7 +12,10 @@
 
 
 const char *command[] = {
-	"SET", "GET", "DEL", "MOD", "EXIST","SAVE","MASTER","SERVANT"
+	"SET", "GET", "DEL", "MOD", "EXIST",
+	"RSET", "RGET","RDEL","RMOD","REXIST",
+	"HSET", "HGET","HDEL","HMOD","HEXIST",
+	"SAVE", "SERVANT"
 };
 
 enum {
@@ -24,19 +27,20 @@ enum {
 	KVS_CMD_MOD,
 	KVS_CMD_EXIST,
 	// // rbtree
-	// KVS_CMD_RSET,
-	// KVS_CMD_RGET,
-	// KVS_CMD_RDEL,
-	// KVS_CMD_RMOD,
-	// KVS_CMD_REXIST,
+	KVS_CMD_RSET,
+	KVS_CMD_RGET,
+	KVS_CMD_RDEL,
+	KVS_CMD_RMOD,
+	KVS_CMD_REXIST,
 	// // hash
-	// KVS_CMD_HSET,
-	// KVS_CMD_HGET,
-	// KVS_CMD_HDEL,
-	// KVS_CMD_HMOD,
-	// KVS_CMD_HEXIST,
+	KVS_CMD_HSET,
+	KVS_CMD_HGET,
+	KVS_CMD_HDEL,
+	KVS_CMD_HMOD,
+	KVS_CMD_HEXIST,
+
 	KVS_CMD_SAVE,
-	KVS_CMD_MASTER,
+
 	KVS_CMD_SERVANT,
 	KVS_CMD_COUNT,
 };
@@ -91,7 +95,7 @@ char * kvs_filter_protocol(char **tokens, int count, int *response_length, int f
 
 	switch(cmd) {
 	case KVS_CMD_SET:
-		ret = kvs_engine->set(key, value);
+		ret = kvs_engine_array.set(key, value);
 		if (ret < 0) {
 			// length = sprintf(response, "ERROR\r\n");
 			length = strlen("ERROR");
@@ -100,10 +104,10 @@ char * kvs_filter_protocol(char **tokens, int count, int *response_length, int f
 			// length = sprintf(response, "OK\r\n");
 			length = strlen("OK");
 			response = "OK";
-			if(! (kvs_engine->status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
+			if(! (kvs_engine_array.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
 				sync_to_other_peer(tokens[0], key, value, fd);
 				if(peer_flag == 0)
-				kvs_engine->log(NULL, "SET", key, value);
+				kvs_engine_array.log(KVS_ENGINE_ARRAY_LOG_PATH, "SET", key, value);
 			}
 		} else {
 			// length = sprintf(response, "EXIST\r\n");
@@ -113,7 +117,7 @@ char * kvs_filter_protocol(char **tokens, int count, int *response_length, int f
 		
 		break;
 	case KVS_CMD_GET: {
-		char *result = kvs_engine->get(key);
+		char *result = kvs_engine_array.get(key);
 		if (result == NULL) {
 			// length = sprintf(response, "NO EXIST\r\n");
 			length = strlen("NOT EXIST");
@@ -126,7 +130,7 @@ char * kvs_filter_protocol(char **tokens, int count, int *response_length, int f
 		break;
 	}
 	case KVS_CMD_DEL:
-		ret = kvs_engine->del(key);
+		ret = kvs_engine_array.del(key);
 		if (ret < 0) {
 			// length = sprintf(response, "ERROR\r\n");
 			length = strlen("ERROR");
@@ -135,10 +139,10 @@ char * kvs_filter_protocol(char **tokens, int count, int *response_length, int f
 			// length = sprintf(response, "OK\r\n");
 			length = strlen("OK");
 			response = "OK";
-			if(! (kvs_engine->status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
+			if(! (kvs_engine_array.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
 				sync_to_other_peer(tokens[0], key, value, fd);
 				if(peer_flag == 0)
-				kvs_engine->log(NULL, "DEL", key, NULL);
+				kvs_engine_array.log(KVS_ENGINE_ARRAY_LOG_PATH, "DEL", key, NULL);
 			}
 		} else {
 			// length = sprintf(response, "NO EXIST\r\n");
@@ -147,7 +151,7 @@ char * kvs_filter_protocol(char **tokens, int count, int *response_length, int f
 		}
 		break;
 	case KVS_CMD_MOD:
-		ret = kvs_engine->mod(key, value);
+		ret = kvs_engine_array.mod(key, value);
 		if (ret < 0) {
 			// length = sprintf(response, "ERROR\r\n");
 			length = strlen("ERROR");
@@ -156,10 +160,10 @@ char * kvs_filter_protocol(char **tokens, int count, int *response_length, int f
 			// length = sprintf(response, "OK\r\n");
 			length = strlen("OK");
 			response = "OK";
-			if(! (kvs_engine->status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
+			if(! (kvs_engine_array.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
 				sync_to_other_peer(tokens[0], key, value, fd);
 				if(peer_flag == 0)
-				kvs_engine->log(NULL, "MOD", key, value);
+				kvs_engine_array.log(KVS_ENGINE_ARRAY_LOG_PATH, "MOD", key, value);
 			}
 		} else {
 			// length = sprintf(response, "NO EXIST\r\n");
@@ -168,7 +172,7 @@ char * kvs_filter_protocol(char **tokens, int count, int *response_length, int f
 		}
 		break;
 	case KVS_CMD_EXIST:
-		ret = kvs_engine->exist(key);
+		ret = kvs_engine_array.exist(key);
 		if (ret == 0) {
 			// length = sprintf(response, "EXIST\r\n");
 			length = strlen("EXIST");
@@ -182,7 +186,7 @@ char * kvs_filter_protocol(char **tokens, int count, int *response_length, int f
 
 	case KVS_CMD_SAVE:
 		if(peer_flag == 0)
-			ret = kvs_engine->save(NULL);
+			ret = kvs_engine_save_data();
 		else
 			sync_to_other_peer(tokens[0], key, value, fd);
 		if(ret == 0){
@@ -202,6 +206,99 @@ char * kvs_filter_protocol(char **tokens, int count, int *response_length, int f
 		set_peer(fd);
 		break;
 	// rbtree
+
+
+
+
+	case KVS_CMD_RSET:
+		ret = kvs_engine_rbtree.set(key, value);
+		if (ret < 0) {
+			// length = sprintf(response, "ERROR\r\n");
+			length = strlen("ERROR");
+			response = "ERROR";
+		} else if (ret == 0) {
+			// length = sprintf(response, "OK\r\n");
+			length = strlen("OK");
+			response = "OK";
+			if(! (kvs_engine_rbtree.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
+				sync_to_other_peer(tokens[0], key, value, fd);
+				if(peer_flag == 0)
+				kvs_engine_rbtree.log(KVS_ENGINE_RBTREE_LOG_PATH, "SET", key, value);
+			}
+		} else {
+			// length = sprintf(response, "EXIST\r\n");
+			length = strlen("EXIST");
+			response = "EXIST";
+		} 
+		
+		break;
+	case KVS_CMD_RGET: {
+		char *result = kvs_engine_rbtree.get(key);
+		if (result == NULL) {
+			// length = sprintf(response, "NO EXIST\r\n");
+			length = strlen("NOT EXIST");
+			response = "NOT EXIST";
+		} else {
+			// length = sprintf(response, "%s\r\n", result);
+			length = strlen(result);
+			response = result;
+		}
+		break;
+	}
+	case KVS_CMD_RDEL:
+		ret = kvs_engine_rbtree.del(key);
+		if (ret < 0) {
+			// length = sprintf(response, "ERROR\r\n");
+			length = strlen("ERROR");
+			response = "ERROR";
+ 		} else if (ret == 0) {
+			// length = sprintf(response, "OK\r\n");
+			length = strlen("OK");
+			response = "OK";
+			if(! (kvs_engine_rbtree.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
+				sync_to_other_peer(tokens[0], key, value, fd);
+				if(peer_flag == 0)
+				kvs_engine_rbtree.log(KVS_ENGINE_RBTREE_LOG_PATH, "DEL", key, NULL);
+			}
+		} else {
+			// length = sprintf(response, "NO EXIST\r\n");
+			length = strlen("NOT EXIST");
+			response = "NOT EXIST";
+		}
+		break;
+	case KVS_CMD_RMOD:
+		ret = kvs_engine_rbtree.mod(key, value);
+		if (ret < 0) {
+			// length = sprintf(response, "ERROR\r\n");
+			length = strlen("ERROR");
+			response = "ERROR";
+ 		} else if (ret == 0) {
+			// length = sprintf(response, "OK\r\n");
+			length = strlen("OK");
+			response = "OK";
+			if(! (kvs_engine_rbtree.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
+				sync_to_other_peer(tokens[0], key, value, fd);
+				if(peer_flag == 0)
+				kvs_engine_rbtree.log(KVS_ENGINE_RBTREE_LOG_PATH, "MOD", key, value);
+			}
+		} else {
+			// length = sprintf(response, "NO EXIST\r\n");
+			length = strlen("NOT EXIST");
+			response = "NOT EXIST";
+		}
+		break;
+	case KVS_CMD_REXIST:
+		ret = kvs_engine_rbtree.exist(key);
+		if (ret == 0) {
+			// length = sprintf(response, "EXIST\r\n");
+			length = strlen("EXIST");
+			response = "EXIST";
+		} else {
+			// length = sprintf(response, "NO EXIST\r\n");
+			length = strlen("NOT EXIST");
+			response = "NOT EXIST";
+		}
+		break;
 // #if ENABLE_RBTREE
 // 	case KVS_CMD_RSET:
 // 		ret = kvs_rbtree_set(&global_rbtree ,key, value);
@@ -252,6 +349,99 @@ char * kvs_filter_protocol(char **tokens, int count, int *response_length, int f
 // 		}
 // 		break;
 // #endif
+
+
+
+
+case KVS_CMD_HSET:
+		ret = kvs_engine_hash.set(key, value);
+		if (ret < 0) {
+			// length = sprintf(response, "ERROR\r\n");
+			length = strlen("ERROR");
+			response = "ERROR";
+		} else if (ret == 0) {
+			// length = sprintf(response, "OK\r\n");
+			length = strlen("OK");
+			response = "OK";
+			if(! (kvs_engine_hash.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
+				sync_to_other_peer(tokens[0], key, value, fd);
+				if(peer_flag == 0)
+				kvs_engine_hash.log(KVS_ENGINE_HASH_LOG_PATH, "SET", key, value);
+			}
+		} else {
+			// length = sprintf(response, "EXIST\r\n");
+			length = strlen("EXIST");
+			response = "EXIST";
+		} 
+		
+		break;
+	case KVS_CMD_HGET: {
+		char *result = kvs_engine_hash.get(key);
+		if (result == NULL) {
+			// length = sprintf(response, "NO EXIST\r\n");
+			length = strlen("NOT EXIST");
+			response = "NOT EXIST";
+		} else {
+			// length = sprintf(response, "%s\r\n", result);
+			length = strlen(result);
+			response = result;
+		}
+		break;
+	}
+	case KVS_CMD_HDEL:
+		ret = kvs_engine_hash.del(key);
+		if (ret < 0) {
+			// length = sprintf(response, "ERROR\r\n");
+			length = strlen("ERROR");
+			response = "ERROR";
+ 		} else if (ret == 0) {
+			// length = sprintf(response, "OK\r\n");
+			length = strlen("OK");
+			response = "OK";
+			if(! (kvs_engine_hash.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
+				sync_to_other_peer(tokens[0], key, value, fd);
+				if(peer_flag == 0)
+				kvs_engine_hash.log(KVS_ENGINE_HASH_LOG_PATH, "DEL", key, NULL);
+			}
+		} else {
+			// length = sprintf(response, "NO EXIST\r\n");
+			length = strlen("NOT EXIST");
+			response = "NOT EXIST";
+		}
+		break;
+	case KVS_CMD_HMOD:
+		ret = kvs_engine_hash.mod(key, value);
+		if (ret < 0) {
+			// length = sprintf(response, "ERROR\r\n");
+			length = strlen("ERROR");
+			response = "ERROR";
+ 		} else if (ret == 0) {
+			// length = sprintf(response, "OK\r\n");
+			length = strlen("OK");
+			response = "OK";
+			if(! (kvs_engine_hash.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
+				sync_to_other_peer(tokens[0], key, value, fd);
+				if(peer_flag == 0)
+				kvs_engine_hash.log(KVS_ENGINE_HASH_LOG_PATH, "MOD", key, value);
+			}
+		} else {
+			// length = sprintf(response, "NO EXIST\r\n");
+			length = strlen("NOT EXIST");
+			response = "NOT EXIST";
+		}
+		break;
+	case KVS_CMD_HEXIST:
+		ret = kvs_engine_hash.exist(key);
+		if (ret == 0) {
+			// length = sprintf(response, "EXIST\r\n");
+			length = strlen("EXIST");
+			response = "EXIST";
+		} else {
+			// length = sprintf(response, "NO EXIST\r\n");
+			length = strlen("NOT EXIST");
+			response = "NOT EXIST";
+		}
+		break;
 // #if ENABLE_HASH
 // 	case KVS_CMD_HSET:
 // 		ret = kvs_hash_set(&global_hash ,key, value);

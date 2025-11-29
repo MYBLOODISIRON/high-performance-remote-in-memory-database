@@ -9,10 +9,10 @@
 
 /*
  * [1] is port
- * [2] is engine flag: 0 array; 1 rbtree; 2 hash;
- * [3] is peer flag: 0 master; 1 servant;
- * [4] is master_address
- * [5] is masteer_port
+
+ * [2] is peer flag: 0 master; 1 servant;
+ * [3] is master_address
+ * [4] is masteer_port
 */
 
 int main(int argc, char *argv[]) {
@@ -21,22 +21,21 @@ int main(int argc, char *argv[]) {
 		exit(-1);
 	}
 	int port = atoi(argv[1]);
-	int engine = atoi(argv[2]);
-	if(argv[3] != NULL)
-		peer_flag = atoi(argv[3]);
+
+	if(argv[2] != NULL)
+		peer_flag = atoi(argv[2]);
 	if(peer_flag == 1){
-		if(argc < 6){
+		if(argc < 5){
 			printf("peer flag is set, master address and port is nessary.\n");
 			exit(-1);
 		}
-		master_address = argv[4];
-		master_port = atoi(argv[5]);
+		master_address = argv[3];
+		master_port = atoi(argv[4]);
 	}
 	kvs_mp_init();
-	select_kvs_engine(engine);
-	kvs_engine->init_engine(NULL);
-	kvs_engine->load_from_file(NULL);
-	kvs_engine->recovery(NULL);
+	kvs_engine_init();
+	kvs_engine_load_from_file();
+	kvs_engine_recovery();
 #if (NETWORK_SELECT == NETWORK_REACTOR)
 	reactor_start(port, kvs_protocol);  //
 #elif (NETWORK_SELECT == NETWORK_PROACTOR)
@@ -45,6 +44,6 @@ int main(int argc, char *argv[]) {
 	proactor_start(port, kvs_protocol);
 #endif
 
-	kvs_engine->destory_engine();
+	kvs_engine_destory();
 	kvs_mp_destory();
 }
