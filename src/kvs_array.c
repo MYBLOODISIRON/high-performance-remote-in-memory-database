@@ -262,7 +262,6 @@ static int load_from_file(char *path){
 	if(path == NULL) path = "./data";
 	FILE* file = fopen(path, "rb");
 	if(file == NULL){
-		printf("load failed.\n");
 		return -1;
 	}
 
@@ -293,7 +292,6 @@ int cmd_log(char *path, char *cmd, char *key, char *value){
 	
 	int logfd = open(path, O_RDWR | O_APPEND | O_CREAT, 0644);
 	if(logfd < 0){
-		printf("log failed.\n");
 		return -1;
 	}
 
@@ -315,7 +313,6 @@ int recovery(char *path){
 	kvs_engine->status |= KVS_ENGINE_STATUS_RECOVERING_MASK;
 	FILE *log = fopen(path, "rb");
 	if(log == NULL){
-		printf("recovery failed.\n");
 		return -1;
 	}
 

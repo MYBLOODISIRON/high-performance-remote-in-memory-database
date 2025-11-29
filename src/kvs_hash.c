@@ -351,7 +351,6 @@ static int load_from_file(char *path){
 	if(path == NULL) path = "./data";
 	FILE* file = fopen(path, "r");
 	if(file == NULL){
-		printf("load failed.\n");
 		return -1;
 	}
 	// char buffer[LINE_MAX];
