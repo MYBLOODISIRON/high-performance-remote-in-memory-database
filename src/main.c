@@ -16,8 +16,8 @@
 */
 
 int main(int argc, char *argv[]) {
-	if(argc < 3){
-		printf("port and engine is nessary.\n");
+	if(argc < 2){
+		printf("port is nessary.\n");
 		exit(-1);
 	}
 	int port = atoi(argv[1]);

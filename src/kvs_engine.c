@@ -77,7 +77,7 @@ int kvs_engine_load_from_file(void){
 }
 
 
-int kvs_engine_sava_data(void){
+int kvs_engine_save_data(void){
 	#if ENABLE_ARRAY
 		kvs_engine_array.save(KVS_ENGINE_ARRAY_DATA_PATH);
 	#endif 
