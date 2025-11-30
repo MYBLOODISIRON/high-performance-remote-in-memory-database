@@ -505,7 +505,6 @@ static void save_rbtree_to_file(rbtree *T, rbtree_node *node, FILE *file) {
 	}
 }
 
-extern int clean_log(char *path);
 static int save(char *path){
 	if(path == NULL) path = "./data";
 	FILE *file = fopen(path, "w");
@@ -515,7 +514,6 @@ static int save(char *path){
 	}
 	save_rbtree_to_file(&global_rbtree, global_rbtree.root, file);
 	fclose(file);
-	clean_log(NULL);
 	return 0;
 }
 

@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <pthread.h>
+#include <unistd.h>
 
 #include "kvs_engine_hash.h"
 #include "memory_pool.h"
@@ -312,7 +313,6 @@ static int exist(char *key){
 }
 
 extern int save_kv_to_file(char *key, char *value, FILE* file);
-extern int clean_log(char *path);
 static int save(char *path){
 	if(path == NULL) path = "./data";
 	FILE *file = fopen(path, "w");
@@ -342,7 +342,6 @@ static int save(char *path){
 
 
 	fclose(file);
-	clean_log(NULL);
 	return 0;
 }
 

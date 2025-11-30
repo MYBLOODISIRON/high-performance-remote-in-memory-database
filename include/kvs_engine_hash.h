@@ -4,8 +4,8 @@
 #include "kvs_engine.h"
 #if ENABLE_HASH
 
-#define KVS_ENGINE_HASH_DATA_PATH 	"data/engine-hash.data"
-#define KVS_ENGINE_HASH_LOG_PATH	"log/engine-hash.log"
+#define KVS_ENGINE_HASH_DATA_PATH 	"engine-hash.data"
+#define KVS_ENGINE_HASH_LOG_PATH	"engine-hash.log"
 
 
 #define MAX_KEY_LEN	128

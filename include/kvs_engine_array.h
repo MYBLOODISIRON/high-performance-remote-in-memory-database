@@ -5,8 +5,8 @@
 #if ENABLE_ARRAY
 
 
-#define KVS_ENGINE_ARRAY_DATA_PATH 	"data/engine-array.data"
-#define KVS_ENGINE_ARRAY_LOG_PATH 	"log/engine-array.log"
+#define KVS_ENGINE_ARRAY_DATA_PATH 	"engine-array.data"
+#define KVS_ENGINE_ARRAY_LOG_PATH 	"engine-array.log"
 #define KVS_ARRAY_SIZE		1024
 
 extern kvs_engine_t kvs_engine_array;

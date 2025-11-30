@@ -5,8 +5,8 @@
 
 #if ENABLE_RBTREE
 
-#define KVS_ENGINE_RBTREE_DATA_PATH	"data/engine-rbtree.data"
-#define KVS_ENGINE_RBTREE_LOG_PATH 	"log/engine-rbtree.log"
+#define KVS_ENGINE_RBTREE_DATA_PATH	"engine-rbtree.data"
+#define KVS_ENGINE_RBTREE_LOG_PATH 	"engine-rbtree.log"
 
 #define RED				1
 #define BLACK 			2

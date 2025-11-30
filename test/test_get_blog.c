@@ -19,5 +19,15 @@ int main(int argc, char *argv[]){
     send_msg(serverfd, msg_buffer, ret + 1);
     recv_msg(serverfd, blog_body, 4096);
     printf("get from engine array, blog body is:\n%s\n", blog_body);
+
+    ret = sprintf(msg_buffer, "HGET %s", blog_title);
+    send_msg(serverfd, msg_buffer, ret + 1);
+    recv_msg(serverfd, blog_body, 4096);
+    printf("get from engine hash, blog body is:\n%s\n", blog_body);
+
+    ret = sprintf(msg_buffer, "RGET %s", blog_title);
+    send_msg(serverfd, msg_buffer, ret + 1);
+    recv_msg(serverfd, blog_body, 4096);
+    printf("get from engine rbtree, blog body is:\n%s\n", blog_body);
     return 0;
 }

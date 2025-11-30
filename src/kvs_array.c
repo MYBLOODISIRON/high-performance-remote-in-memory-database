@@ -230,7 +230,6 @@ int save_kv_to_file(char *key, char*value, FILE*file){
 	int kv_length = key_length + value_length + 2;
 	fwrite(&kv_length, 4, 1, file);
 	fprintf(file, "%s %s\n", key, value);
-	
 	return 0;
 }
 /*
@@ -253,7 +252,6 @@ static int save(char *path){
 		save_kv_to_file(pair->key, pair->value, file);
 	}
 	fclose(file);
-	clean_log(NULL);
 	return 0;
 }
 
@@ -313,6 +311,7 @@ int recovery(char *path){
 	kvs_engine->status |= KVS_ENGINE_STATUS_RECOVERING_MASK;
 	FILE *log = fopen(path, "rb");
 	if(log == NULL){
+		kvs_engine->status &= ~(KVS_ENGINE_STATUS_RECOVERING_MASK);
 		return -1;
 	}
 
