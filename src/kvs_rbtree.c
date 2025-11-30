@@ -380,8 +380,9 @@ void kvs_rbtree_destory(kvs_rbtree_t *inst) {
 int kvs_rbtree_set(kvs_rbtree_t *inst, char *key, char *value) {
 
 	if (!inst || !key || !value) return -1;
-
-	rbtree_node *node = (rbtree_node*)kvs_malloc(sizeof(rbtree_node));
+	rbtree_node *node = rbtree_search(inst, key);
+	if(node != inst->nil)return 1;
+	node = (rbtree_node*)kvs_malloc(sizeof(rbtree_node));
 		
 	node->key = kvs_malloc(strlen(key) + 1);
 	if (!node->key) return -2;
