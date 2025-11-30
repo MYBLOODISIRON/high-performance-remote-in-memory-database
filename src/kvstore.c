@@ -223,7 +223,7 @@ char * kvs_filter_protocol(char **tokens, int count, int *response_length, int f
 			if(! (kvs_engine_rbtree.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
 				sync_to_other_peer(tokens[0], key, value, fd);
 				if(peer_flag == 0)
-				kvs_engine_rbtree.log(KVS_ENGINE_RBTREE_LOG_PATH, "SET", key, value);
+				kvs_engine_rbtree.log(KVS_ENGINE_RBTREE_LOG_PATH, "RSET", key, value);
 			}
 		} else {
 			// length = sprintf(response, "EXIST\r\n");
@@ -258,7 +258,7 @@ char * kvs_filter_protocol(char **tokens, int count, int *response_length, int f
 			if(! (kvs_engine_rbtree.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
 				sync_to_other_peer(tokens[0], key, value, fd);
 				if(peer_flag == 0)
-				kvs_engine_rbtree.log(KVS_ENGINE_RBTREE_LOG_PATH, "DEL", key, NULL);
+				kvs_engine_rbtree.log(KVS_ENGINE_RBTREE_LOG_PATH, "RDEL", key, NULL);
 			}
 		} else {
 			// length = sprintf(response, "NO EXIST\r\n");
@@ -279,7 +279,7 @@ char * kvs_filter_protocol(char **tokens, int count, int *response_length, int f
 			if(! (kvs_engine_rbtree.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
 				sync_to_other_peer(tokens[0], key, value, fd);
 				if(peer_flag == 0)
-				kvs_engine_rbtree.log(KVS_ENGINE_RBTREE_LOG_PATH, "MOD", key, value);
+				kvs_engine_rbtree.log(KVS_ENGINE_RBTREE_LOG_PATH, "RMOD", key, value);
 			}
 		} else {
 			// length = sprintf(response, "NO EXIST\r\n");
@@ -366,7 +366,7 @@ case KVS_CMD_HSET:
 			if(! (kvs_engine_hash.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
 				sync_to_other_peer(tokens[0], key, value, fd);
 				if(peer_flag == 0)
-				kvs_engine_hash.log(KVS_ENGINE_HASH_LOG_PATH, "SET", key, value);
+				kvs_engine_hash.log(KVS_ENGINE_HASH_LOG_PATH, "HSET", key, value);
 			}
 		} else {
 			// length = sprintf(response, "EXIST\r\n");
@@ -401,7 +401,7 @@ case KVS_CMD_HSET:
 			if(! (kvs_engine_hash.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
 				sync_to_other_peer(tokens[0], key, value, fd);
 				if(peer_flag == 0)
-				kvs_engine_hash.log(KVS_ENGINE_HASH_LOG_PATH, "DEL", key, NULL);
+				kvs_engine_hash.log(KVS_ENGINE_HASH_LOG_PATH, "HDEL", key, NULL);
 			}
 		} else {
 			// length = sprintf(response, "NO EXIST\r\n");
@@ -422,7 +422,7 @@ case KVS_CMD_HSET:
 			if(! (kvs_engine_hash.status & KVS_ENGINE_STATUS_RECOVERING_MASK)){
 				sync_to_other_peer(tokens[0], key, value, fd);
 				if(peer_flag == 0)
-				kvs_engine_hash.log(KVS_ENGINE_HASH_LOG_PATH, "MOD", key, value);
+				kvs_engine_hash.log(KVS_ENGINE_HASH_LOG_PATH, "HMOD", key, value);
 			}
 		} else {
 			// length = sprintf(response, "NO EXIST\r\n");
