@@ -18,6 +18,7 @@ typedef struct kvs_connection_s{
 	char *recv_buffer, *send_buffer;
 	int recv_msg_length, send_msg_length, recv_buffer_length, send_buffer_length;
 	int conn_status;
+	unsigned char is_peer;
 }kvs_connection_t;
 
 extern kvs_connection_t* connections[KVS_MAX_CONNECTION];

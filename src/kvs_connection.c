@@ -13,6 +13,7 @@ int kvs_connection_init(kvs_connection_t *connection){
 	connection->recv_msg_length = connection->send_msg_length = 0;
 	connection->recv_buffer_length = connection->send_buffer_length = 0;
 	connection->conn_status = KVS_CONNECTION_STATUS_WAIT;
+	connection->is_peer = 0;
 	return 0;
 }
 

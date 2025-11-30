@@ -14,7 +14,7 @@ int peer_flag = 0; // 0 is master, 1 is servant;
 int peers[MAX_PEER];
 char *master_address;
 unsigned short master_port;
-
+unsigned int peer_count = 0;
 
 int connect_master(char *address, unsigned short port){
     int fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -48,12 +48,7 @@ int is_peer(int fd){
         printf("is_peer: invalid fd.\n");
         exit(-1);
     }
-    for(int idx = 0; idx < MAX_PEER; idx++){
-        int peerfd = peers[idx];
-        if(peerfd == fd)return 1;
-    }
-
-    return 0;
+    return kvs_get_connection(fd)->is_peer;
 }
 
 int set_peer(int fd){
@@ -64,9 +59,11 @@ int set_peer(int fd){
     for(int idx = 0; idx < MAX_PEER; idx ++){
         if(peers[idx] == 0){
             peers[idx] = fd;
+            kvs_get_connection(fd)->is_peer = 1;
             return 0;
         }
     }
+    peer_count++;
     return -1;
 }
 
@@ -79,13 +76,16 @@ int unset_peer(int fd){
     for(int idx = 0; idx < MAX_PEER; idx ++){
         if(peers[idx] == fd){
             peers[idx] = 0;
+            kvs_get_connection(fd)->is_peer = 0;
             return 0;
         }
     }
+    peer_count--;
     return -1;
 }
 
 int sync_to_other_peer(char *cmd, char *key, char *value, int fd){
+    if(peer_count == 0)return 0;
     if(cmd == NULL)
     {
         printf("sync_to_other_peer: invalid cmd or key.\n");
