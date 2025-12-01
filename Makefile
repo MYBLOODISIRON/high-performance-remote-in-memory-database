@@ -50,7 +50,7 @@ LIB = -L ./NtyCo/ -L /usr/lib/jemalloc -lpthread -luring -ldl -lntyco
 SRCS = $(shell find $(SRC_DIR) -name "*.c")
 OBJS = $(patsubst $(SRC_DIR)/%.c, $(OBJ_DIR)/%.o, $(SRCS))
 
-all: $(NtyCo) $(test) $(TARGET)
+all: $(NtyCo) $(test) $(OBJ_DIR) $(TARGET_DIR) $(TARGET)
 
 $(test):ECHO
 	make -C ./test
@@ -63,7 +63,8 @@ $(TARGET): $(OBJS)
 
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
 	$(CC) $(FLAGS) -c $^ -o $@ $(INCLUDE) $(LIB)
-
+$(OBJ_DIR) $(TARGET_DIR):
+	mkdir -p $@
 clean:
 	rm -rf $(OBJ_DIR)/* $(TARGET_DIR)/*
 	make clean -C ./NtyCo
