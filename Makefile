@@ -31,7 +31,8 @@
 # 	rm -rf $(OBJS) $(TARGET) $(TESTCASE)
 
 
-
+NtyCo = ./NtyCo
+test = ./test
 
 
 
@@ -49,8 +50,14 @@ LIB = -L ./NtyCo/ -L /usr/lib/jemalloc -lpthread -luring -ldl -lntyco
 SRCS = $(shell find $(SRC_DIR) -name "*.c")
 OBJS = $(patsubst $(SRC_DIR)/%.c, $(OBJ_DIR)/%.o, $(SRCS))
 
-all: $(TARGET)
+all: $(NtyCo) $(test) $(TARGET)
 
+$(test):ECHO
+	make -C ./test
+$(NtyCo):ECHO
+	make -C ./NtyCo
+ECHO:
+	@echo $(test) $(NtyCo)
 $(TARGET): $(OBJS)
 	$(CC) $(FLAGS) -o $@ $^ $(INCLUDE) $(LIB)
 
@@ -59,3 +66,5 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
 
 clean:
 	rm -rf $(OBJ_DIR)/* $(TARGET_DIR)/*
+	make clean -C ./NtyCo
+	make clean -C ./test
