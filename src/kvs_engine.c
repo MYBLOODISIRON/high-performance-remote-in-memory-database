@@ -84,11 +84,11 @@ int kvs_engine_save_data(void){
 	#endif 
 	#if ENABLE_HASH
 		kvs_engine_hash.save(KVS_ENGINE_HASH_DATA_PATH);
-		clean_log(KVS_ENGINE_ARRAY_LOG_PATH);
+		clean_log(KVS_ENGINE_HASH_LOG_PATH);
 	#endif
 	#if ENABLE_RBTREE
 		kvs_engine_rbtree.save(KVS_ENGINE_RBTREE_DATA_PATH);
-		clean_log(KVS_ENGINE_ARRAY_LOG_PATH);
+		clean_log(KVS_ENGINE_RBTREE_LOG_PATH);
 	#endif
 	return 0;
 }
