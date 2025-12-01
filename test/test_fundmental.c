@@ -4,13 +4,13 @@
 #include "testlib.h"
 
 int test_fundmental(int serverfd){
-	printf("kvengine[array]:\n");
+	printf("[array]:\n");
     test_fundmental_array(serverfd);
 	printf("\n");
-	printf("kvengine[hash]:\n");
+	printf("[hash]:\n");
     test_fundmental_hash(serverfd);
 	printf("\n");
-	printf("kvengine[rbtree]:\n");
+	printf("[rbtree]:\n");
     test_fundmental_rbtree(serverfd);
 	printf("\n");
     return 0;
