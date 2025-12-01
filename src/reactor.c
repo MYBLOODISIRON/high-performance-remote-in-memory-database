@@ -221,8 +221,17 @@ int recv_cb(int fd) {
 			}
 			conn -> recv_msg_length = count;
 			kvs_process_request(conn);
-			set_event(fd, EPOLLOUT, 0);
-			conn -> conn_status = KVS_CONNECTION_STATUS_REQUEST_PROCESSED;
+
+			if(peer_flag == 1 && is_peer(fd)){
+				conn -> conn_status = KVS_CONNECTION_STATUS_RECV_MSG_LENGTH_NEXT;
+				set_event(fd, EPOLLIN, 0);
+			}
+			else{
+				set_event(fd, EPOLLOUT, 0);
+				conn -> conn_status = KVS_CONNECTION_STATUS_REQUEST_PROCESSED;
+			}
+
+
 			break;
 	}
 	return count;
@@ -298,8 +307,16 @@ int send_cb(int fd) {
 		case KVS_CONNECTION_STATUS_RESLEN_SEND:
 			count = send(fd, conn -> send_buffer, conn -> send_msg_length, 0);
 			conn -> send_msg_length = 0;
-			conn -> conn_status = KVS_CONNECTION_STATUS_WAIT;
-			set_event(fd, EPOLLIN, 0);
+			
+
+			if(peer_flag == 0 && is_peer(fd)){
+				conn -> conn_status = KVS_CONNECTION_STATUS_SEND_MSG_LENGTH_NEXT;
+				set_event(fd, EPOLLOUT, 0);
+			}
+			else{
+				conn -> conn_status = KVS_CONNECTION_STATUS_WAIT;
+				set_event(fd, EPOLLIN, 0);
+			}
 			break;
 	}
 	return count;

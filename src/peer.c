@@ -60,10 +60,11 @@ int set_peer(int fd){
         if(peers[idx] == 0){
             peers[idx] = fd;
             kvs_get_connection(fd)->is_peer = 1;
+            peer_count++;
             return 0;
         }
     }
-    peer_count++;
+
     return -1;
 }
 
@@ -77,10 +78,11 @@ int unset_peer(int fd){
         if(peers[idx] == fd){
             peers[idx] = 0;
             kvs_get_connection(fd)->is_peer = 0;
+            peer_count--;
             return 0;
         }
     }
-    peer_count--;
+    
     return -1;
 }
 
