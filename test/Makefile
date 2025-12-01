@@ -1,4 +1,4 @@
-all:test-fundmental test-insert-blog test-get-blog test-multi-statement test-log-before-shutdown test-log-after-shutdown test-save-before-shutdown test-save-after-shutdown
+all:test-fundmental test-insert-blog test-get-blog test-multi-statement test-log-before-shutdown test-log-after-shutdown test-save-before-shutdown test-save-after-shutdown test-peer
 
 
 
@@ -22,8 +22,9 @@ test-save-before-shutdown:test_save_before_shutdown.c testlib.c
 	gcc -o $@ $^
 test-save-after-shutdown:test_save_after_shutdown.c testlib.c
 	gcc -o $@ $^
-
+test-peer:test_peer.c testlib.c
+	gcc -o $@ $^
 
 
 clean:
-	rm -r test-fundmental test-insert-blog test-get-blog test-multi-statement test-log-before-shutdown test-log-after-shutdown test-save-before-shutdown test-save-after-shutdown
+	rm -r test-fundmental test-insert-blog test-get-blog test-multi-statement test-log-before-shutdown test-log-after-shutdown test-save-before-shutdown test-save-after-shutdown test-peer
