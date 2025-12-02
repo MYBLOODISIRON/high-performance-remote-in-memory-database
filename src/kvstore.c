@@ -51,18 +51,73 @@ int kvs_split_token(char *msg, char *tokens[]) {
 
 	if (msg == NULL || tokens == NULL) return -1;
 
-	int idx = 0;
-	char *token = strtok(msg, " ");
-	while(token != NULL){
-		tokens[idx ++] = token;
-		if(idx < 2){
-			token = strtok(NULL, " ");
+	char* character = msg;
+	char* filed = NULL;
+	unsigned char cont = 0;
+
+	while(*character == ' ' || *character == '\t' || *character == '\n'){
+		character ++;
+	}
+	filed = character;
+	while(*character != '\0'){
+		if(*character == ' '){
+			*character = '\0';
+			cont = 1;
+			break;
+		}
+		character ++;
+	}
+	tokens[0] = filed;
+	if(cont == 0)return 1;
+
+	cont = 0;
+	character ++;
+	while(*character == ' ' || *character == '\t' || *character == '\n'){
+		character ++;
+	}
+	filed = character;
+	if(*character == '"'){
+		character ++;
+		while(*character != '\0'){
+			if(*character == '"'){
+				if(*(character + 1) != '\0'){
+					*(character+1) = '\0';
+					cont = 1;
+				}
+			}
+			character ++;
+		}
+		tokens[1] = filed;
+		if(cont == 0)return 2;
+	}
+	else{
+		while(*character != '\0'){
+			if(*character == ' '){
+				*character = '\0';
+				cont = 1;
+				break;
+			}
+			character ++;
+		}
+		if(*filed == '\0'){
+			return 1;
 		}
 		else{
-			token = strtok(NULL, "\0");
+			tokens[1] = filed;
+			if(cont == 0)return 2;
 		}
 	}
-	return idx;
+
+	cont = 0;
+	character ++;
+	while(*character == ' ' || *character == '\t' || *character == '\n'){
+		character ++;
+	}
+	if(*character == '\0')return 2;
+	else{
+		tokens[2] = character;
+		return 3;
+	}
 }
 
 
