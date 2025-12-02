@@ -293,7 +293,7 @@ int cmd_log(char *path, char *cmd, char *key, char *value){
 		return -1;
 	}
 
-	int cmd_length = strlen(cmd) + strlen(key) + strlen(value) + 3;
+	int cmd_length = strlen(cmd) + strlen(key) + strlen(value) + 4;
 	char *cmd_buffer = (char *)kvs_malloc(cmd_length);
 	sprintf(cmd_buffer, "%s %s %s\n", cmd, key, value);
 	write(logfd, &cmd_length, 4);
