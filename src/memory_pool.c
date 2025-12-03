@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <jemalloc/jemalloc.h>
 
 #include "memory_pool.h"
 #if MP == MP_MY_MP
