@@ -46,7 +46,7 @@ CC = gcc
 TARGET = $(TARGET_DIR)/kvstore
 FLAGS = -g -Wall
 INCLUDE = -I $(INCLUDE_DIR) -I ./NtyCo/core/ -I /usr/include/jemalloc
-LIB = -L ./NtyCo/ -L /usr/lib/jemalloc -lpthread -luring -ldl -lntyco
+LIB = -L ./NtyCo/ -L /usr/lib/jemalloc -lpthread -luring -ldl -lntyco -ljemalloc
 SRCS = $(shell find $(SRC_DIR) -name "*.c")
 OBJS = $(patsubst $(SRC_DIR)/%.c, $(OBJ_DIR)/%.o, $(SRCS))
 
