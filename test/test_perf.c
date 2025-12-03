@@ -51,9 +51,9 @@ int main(int argc, char *argv[]){
 
     printf("\n");
 
-    printf("[array]:qps = %d\n", 9*loop_count*1000/time_used_array);
-    printf("[hash]:qps = %d\n", 9*loop_count*1000/time_used_hash);
-    printf("[rbtree]:qps = %d\n", 9*loop_count*1000/time_used_rbtree);
+    printf("[array]:qps = %f\n", 9.0*loop_count*1000/time_used_array);
+    printf("[hash]:qps = %f\n", 9.0*loop_count*1000/time_used_hash);
+    printf("[rbtree]:qps = %f\n", 9.0*loop_count*1000/time_used_rbtree);
 
     close(serverfd);
     return 0;
