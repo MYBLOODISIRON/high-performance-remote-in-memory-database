@@ -1,14 +1,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "kvs_config.h"
 
 kvs_config_t global_config;
 
-const char *kvs_config_key={
+const char *kvs_config_key[]={
     "HOST PORT",
     "ENABLE PEER",
     "IS MASTER",
+    "MASTER IP",
+    "MASTER PORT",
 };
 
 enum kvs_config_key{
@@ -17,6 +20,8 @@ enum kvs_config_key{
     KVS_CONFIG_KEY_HOST_PORT = KVS_CONFIG_KEY_START,
     KVS_CONFIG_KEY_ENABLE_PEER,
     KVS_CONFIG_KEY_IS_MASTER,
+    KVS_CONFIG_KEY_MASTER_IP,
+    KVS_CONFIG_KEY_MASTER_PORT,
 
     KVS_CONFIG_KEY_COUNT,
 };
@@ -26,8 +31,7 @@ int kvs_config_doing(enum kvs_config_key key, char *value){
     extern kvs_config_t global_config;
     switch(key){
         case KVS_CONFIG_KEY_HOST_PORT:
-            unsigned short port = atoi(value);
-            global_config.host_port = port;
+            global_config.host_port = atoi(value);
         break;
         case KVS_CONFIG_KEY_ENABLE_PEER:
             if(0 == strcmp(value, "ON")){
@@ -50,6 +54,12 @@ int kvs_config_doing(enum kvs_config_key key, char *value){
             else{
                 return -3;
             }
+        break;
+        case KVS_CONFIG_KEY_MASTER_IP:
+            strcpy(global_config.master_ip, value);    
+        break;
+        case KVS_CONFIG_KEY_MASTER_PORT:
+            global_config.master_port = atoi(value);
         break;
     }
     return 0;
@@ -110,26 +120,34 @@ int kvs_config_line_parser(char *line){
     str = kvs_config_skip_blank(cur+1);
     filed_length = strlen(str);
     char *value = kvs_config_filed_trim(str, filed_length);
-    return kvs_config_set(key, value);
+    return kvs_configure(key, value);
 }
 
 int kvs_config_load_config(char *path){
     if(path == NULL){
         return -1;
     }
-    FILE* config = fopen(path, 'r');
+    FILE* config = fopen(path, "r");
     if(config != NULL){
         char line_buffer[128];
         fgets(line_buffer, 128, config);
         while(feof(config) == 0){
-            if(line_buffer == '\n'){
+            if(*line_buffer == '\n'){
                 fgets(line_buffer, 128, config);
                 continue;
             }
             kvs_config_line_parser(line_buffer);
             fgets(line_buffer, 128, config);
         }
-        close(config);
+        fclose(config);
     }
     return -2;
 }
+
+
+
+
+// int main(int argc, char *argv[]){
+//     kvs_config_load_config(argv[1]);
+//     printf("%d %d %d %s %d\n", global_config.host_port, global_config.enable_peer, global_config.is_master, global_config.master_ip, global_config.master_port);
+// }
