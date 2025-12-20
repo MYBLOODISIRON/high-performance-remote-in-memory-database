@@ -3,15 +3,58 @@
 #include <string.h>
 #include "kvs_config.h"
 
+kvs_config_t global_config;
+
 const char *kvs_config_key={
     "HOST PORT",
+    "ENABLE PEER",
+    "IS MASTER",
 };
 
 enum kvs_config_key{
     KVS_CONFIG_KEY_START = 0,
-    KVS_CONFIG_HOST_PORT = KVS_CONFIG_KEY_START,
+
+    KVS_CONFIG_KEY_HOST_PORT = KVS_CONFIG_KEY_START,
+    KVS_CONFIG_KEY_ENABLE_PEER,
+    KVS_CONFIG_KEY_IS_MASTER,
+
     KVS_CONFIG_KEY_COUNT,
 };
+
+int kvs_config_doing(enum kvs_config_key key, char *value){
+    if(value == NULL)return -1;
+    extern kvs_config_t global_config;
+    switch(key){
+        case KVS_CONFIG_KEY_HOST_PORT:
+            unsigned short port = atoi(value);
+            global_config.host_port = port;
+        break;
+        case KVS_CONFIG_KEY_ENABLE_PEER:
+            if(0 == strcmp(value, "ON")){
+                global_config.enable_peer = 1;
+            }
+            else if(0 == strcmp(value, "OFF")){
+                global_config.enable_peer = 0;
+            }
+            else{
+                return -2;
+            }
+        break;
+        case KVS_CONFIG_KEY_IS_MASTER:
+            if(0 == strcmp(value, "YES")){
+                global_config.is_master = 1;
+            }
+            else if(0 == strcmp(value, "NO")){
+                global_config.is_master = 0;
+            }
+            else{
+                return -3;
+            }
+        break;
+    }
+    return 0;
+}
+
 
 char* kvs_config_skip_blank(char* entry){
     if(entry == NULL)
@@ -28,16 +71,13 @@ char* kvs_config_skip_blank(char* entry){
     return NULL;
 }
 
-int kvs_config_set(char* key, char *value){
+int kvs_configure(char* key, char *value){
     if(key == NULL || value == NULL) return -1;
     int key_int;
     for(key_int = KVS_CONFIG_KEY_START; key_int < KVS_CONFIG_KEY_COUNT; key_int ++){
         if(0 == strcmp(key, kvs_config_key[key_int]))break;
     }
-
-    switch(key_int){
-        
-    }
+    return kvs_config_doing(key_int, value);
 }
 
 char* kvs_config_filed_trim(char * filed, unsigned int length){
@@ -82,6 +122,10 @@ int kvs_config_load_config(char *path){
         char line_buffer[128];
         fgets(line_buffer, 128, config);
         while(feof(config) == 0){
+            if(line_buffer == '\n'){
+                fgets(line_buffer, 128, config);
+                continue;
+            }
             kvs_config_line_parser(line_buffer);
             fgets(line_buffer, 128, config);
         }
