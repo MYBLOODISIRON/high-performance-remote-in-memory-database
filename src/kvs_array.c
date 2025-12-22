@@ -10,7 +10,9 @@
 
 kvs_array_t global_array = {0};
 
-int kvs_array_create(kvs_array_t *inst) {
+int kvs_array_init(kvs_array_t *inst) {
+
+	// @return: <0 error; =0 success; >0 undefined
 
 	if (!inst) return -1;
 	if (inst->table) {
@@ -22,7 +24,8 @@ int kvs_array_create(kvs_array_t *inst) {
 		return -1;
 	}
 
-	inst->total = 0;
+	inst->pair_count = inst->total = 0;
+
 
 	return 0;
 }
@@ -37,9 +40,14 @@ void kvs_array_destory(kvs_array_t *inst) {
 
 }
 
-char* kvs_array_get(kvs_array_t *inst, char *key) {
+int kvs_array_get(kvs_array_t *inst, char *key, char* *value, unsigned int* value_length) {
 
-	if (inst == NULL || key == NULL) return NULL;
+	// @return: <0 error; =0 find element; >0 element not exist
+
+	if(value != NULL)*value = NULL;
+	if(value_length != NULL)*value_length = 0;
+
+	if (inst == NULL || key == NULL) return -1;
 
 	int i = 0;
 	for (i = 0;i < inst->total;i ++) {
@@ -48,36 +56,38 @@ char* kvs_array_get(kvs_array_t *inst, char *key) {
 		}
 
 		if (strcmp(inst->table[i].key, key) == 0) {
-			return inst->table[i].value;
+			if(value != NULL)*value = inst->table[i].value;
+			if(value_length != NULL)*value_length = inst->table[i].value_length;
+			return 0;
 		}
 	}
 
-	return NULL;
+	return 1;
 }
+
+
 
 /*
  * @return: <0, error; =0, success; >0, exist
  */
 
-int kvs_array_set(kvs_array_t *inst, char *key, char *value) {
+int kvs_array_set(kvs_array_t *inst, char *key, unsigned int key_length, char *value, unsigned int value_length) {
 
 	if (inst == NULL || key == NULL || value == NULL) return -1;
 	if (inst->total == KVS_ARRAY_SIZE) return -1;
 
-	char *str = kvs_array_get(inst, key);
-	if (str) {
-		return 1; // 
-	}
+	int if_exist = kvs_array_get(inst, key, NULL, NULL);
+	if(if_exist = 0)return 1;
 
-	char *kcopy = kvs_malloc(strlen(key) + 1);
+	char *kcopy = kvs_malloc(key_length + 1);
 	if (kcopy == NULL) return -2;
-	memset(kcopy, 0, strlen(key) + 1);
-	strncpy(kcopy, key, strlen(key));
+	memset(kcopy, 0, key_length + 1);
+	strncpy(kcopy, key, key_length);
 
-	char *kvalue = kvs_malloc(strlen(value) + 1);
+	char *kvalue = kvs_malloc(value_length + 1);
 	if (kvalue == NULL) return -2;
-	memset(kvalue, 0, strlen(value) + 1);
-	strncpy(kvalue, value, strlen(value));
+	memset(kvalue, 0, value_length + 1);
+	strncpy(kvalue, value, value_length);
 
 	int i = 0;
 	for (i = 0;i < inst->total;i ++) {
@@ -85,8 +95,10 @@ int kvs_array_set(kvs_array_t *inst, char *key, char *value) {
 			
 			inst->table[i].key = kcopy;
 			inst->table[i].value = kvalue;
-			inst->total ++;
-			
+			inst->table[i].key_length = key_length;
+			inst->table[i].value_length = value_length;
+
+			inst->pair_count ++;
 			return 0;
 		}
 	}
@@ -95,7 +107,10 @@ int kvs_array_set(kvs_array_t *inst, char *key, char *value) {
 
 		inst->table[i].key = kcopy;
 		inst->table[i].value = kvalue;
+		inst->table[i].key_length = key_length;
+		inst->table[i].value_length = value_length;
 		inst->total ++;
+		inst->pair_count ++;
 	}
 
 	return 0;
@@ -118,15 +133,13 @@ int kvs_array_del(kvs_array_t *inst, char *key) {
 
 			kvs_free(inst->table[i].key);
 			inst->table[i].key = NULL;
+			inst->table[i].key_length = 0;
 
 			kvs_free(inst->table[i].value);
 			inst->table[i].value = NULL;
-// error: > 1024
-			if (inst->total-1 == i) {
-				inst->total --;
-			}
-			
+			inst->table[i].value_length = 0;
 
+			inst->pair_count --;
 			return 0;
 		}
 	}
@@ -139,11 +152,11 @@ int kvs_array_del(kvs_array_t *inst, char *key) {
  * @return : < 0, error; =0, success; >0, no exist 
  */
 
-int kvs_array_mod(kvs_array_t *inst, char *key, char *value) {
+int kvs_array_mod(kvs_array_t *inst, char *key, char *value, unsigned int value_length) {
 
 	if (inst == NULL || key == NULL || value == NULL) return -1;
 // error: > 1024
-	if (inst->total == 0) {
+	if (inst->pair_count == 0) {
 		return KVS_ARRAY_SIZE;
 	}
 	
@@ -159,12 +172,13 @@ int kvs_array_mod(kvs_array_t *inst, char *key, char *value) {
 
 			kvs_free(inst->table[i].value);
 
-			char *kvalue = kvs_malloc(strlen(value) + 1);
+			char *kvalue = kvs_malloc(value_length + 1);
 			if (kvalue == NULL) return -2;
-			memset(kvalue, 0, strlen(value) + 1);
-			strncpy(kvalue, value, strlen(value));
+			memset(kvalue, 0, value_length + 1);
+			strncpy(kvalue, value, value_length);
 
 			inst->table[i].value = kvalue;
+			inst->table[i].value_length = value_length;
 
 			return 0;
 		}
@@ -181,33 +195,31 @@ int kvs_array_mod(kvs_array_t *inst, char *key, char *value) {
 int kvs_array_exist(kvs_array_t *inst, char *key) {
 
 	if (!inst || !key) return -1;
-	
-	char *str = kvs_array_get(inst, key);
-	if (!str) {
-		return 1; // 
-	}
+
+	int is_exist = kvs_array_get(inst, key, NULL, NULL);
+	if(is_exist == 0)return 1;
 	return 0;
 }
 
 
-static void init_engine(void *arg){
-	kvs_array_create(&global_array);
+static void init_engine(void){
+	kvs_array_init(&global_array);
 }
 
 static void destory_engine(void){
 	kvs_array_destory(&global_array);
 }
 
-static int set(char *key, char* value){
-	return kvs_array_set(&global_array, key, value);
+static int set(char *key, unsigned int key_length, char* value, unsigned int value_length){
+	return kvs_array_set(&global_array, key, key_length, value, value_length);
 }
 
-static char* get(char *key){
-	return kvs_array_get(&global_array, key);
+static int get(char *key, char* *value, unsigned int* value_length){
+	return kvs_array_get(&global_array, key, value, value_length);
 }
 
-static int mod(char *key, char* value){
-	return kvs_array_mod(&global_array, key, value);
+static int mod(char *key, char* value, unsigned int value_length){
+	return kvs_array_mod(&global_array, key, value, value_length);
 }
 
 static int del(char *key){
@@ -219,7 +231,6 @@ static int exist(char *key){
 }
 
 
-extern int clean_log(char *path);
 
 int save_kv_to_file(char *key, char*value, FILE*file){
 	if(key == NULL || value == NULL || file == NULL){

@@ -28,11 +28,14 @@ typedef struct _rbtree_node {
 	struct _rbtree_node *parent;
 	KEY_TYPE key;
 	void *value;
+
+	unsigned int key_length, value_length;
 } rbtree_node;
 
 typedef struct _rbtree {
 	rbtree_node *root;
 	rbtree_node *nil;
+	unsigned int pair_count;
 } rbtree;
 
 

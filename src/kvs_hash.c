@@ -1,6 +1,3 @@
-
-
-
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -38,29 +35,32 @@ static int _hash(char *key, int size) {
 	return ret;
 }
 
-hashnode_t *_create_node(char *key, char *value) {
+hashnode_t *_create_node(char *key, unsigned int key_length, char *value, unsigned int value_length) {
 
 	hashnode_t *node = (hashnode_t*)kvs_malloc(sizeof(hashnode_t));
 	if (!node) return NULL;
 	
 #if ENABLE_KEY_POINTER
-	char *kcopy = kvs_malloc(strlen(key) + 1);
+	char *kcopy = kvs_malloc(key_length + 1);
 	if (kcopy == NULL) return NULL;
-	memset(kcopy, 0, strlen(key) + 1);
-	strncpy(kcopy, key, strlen(key));
+	memset(kcopy, 0, key_length + 1);
+	strncpy(kcopy, key, key_length);
 
 	node->key = kcopy;
 
-	char *kvalue = kvs_malloc(strlen(value) + 1);
+	char *kvalue = kvs_malloc(value_length + 1);
 	if (kvalue == NULL) { 
 		kvs_free(kvalue);
 		return NULL;
 	}
-	memset(kvalue, 0, strlen(value) + 1);
-	strncpy(kvalue, value, strlen(value));
+	memset(kvalue, 0, value_length + 1);
+	strncpy(kvalue, value, value_length);
 
 	node->value = kvalue;
 	
+	node->key_length = key_length;
+	node->value_length = value_length;
+
 #else
 	strncpy(node->key, key, MAX_KEY_LEN);
 	strncpy(node->value, value, MAX_VALUE_LEN);
@@ -72,7 +72,7 @@ hashnode_t *_create_node(char *key, char *value) {
 
 
 //
-int kvs_hash_create(kvs_hash_t *hash) {
+int kvs_hash_init(kvs_hash_t *hash) {
 
 	if (!hash) return -1;
 
@@ -112,7 +112,7 @@ void kvs_hash_destory(kvs_hash_t *hash) {
 // 5 + 2
 
 // mp
-int kvs_hash_set(kvs_hash_t *hash, char *key, char *value) {
+int kvs_hash_set(kvs_hash_t *hash, char *key, unsigned int key_length, char *value, unsigned int value_length) {
 
 	if (!hash || !key || !value) return -1;
 
@@ -127,7 +127,7 @@ int kvs_hash_set(kvs_hash_t *hash, char *key, char *value) {
 	}
 #endif
 
-	hashnode_t *new_node = _create_node(key, value);
+	hashnode_t *new_node = _create_node(key, key_length, value, value_length);
 	new_node->next = hash->nodes[idx];
 	hash->nodes[idx] = new_node;
 	
@@ -137,9 +137,12 @@ int kvs_hash_set(kvs_hash_t *hash, char *key, char *value) {
 }
 
 
-char * kvs_hash_get(kvs_hash_t *hash, char *key) {
+int kvs_hash_get(kvs_hash_t *hash, char *key, char* *value, unsigned int *value_length) {
 
-	if (!hash || !key) return NULL;
+	// @return: <0 error; =0 element exist; >0 element not exist
+	if(value != NULL) *value = NULL;
+	if(value_length != NULL) *value_length = 0;
+	if (!hash || !key) return -1;
 
 	int idx = _hash(key, MAX_TABLE_SIZE);
 
@@ -148,18 +151,20 @@ char * kvs_hash_get(kvs_hash_t *hash, char *key) {
 	while (node != NULL) {
 
 		if (strcmp(node->key, key) == 0) {
-			return node->value;
+			if(value != NULL)*value = node->value;
+			if(value_length != NULL)*value_length = node->value_length;
+			return 0;
 		}
 
 		node = node->next;
 	}
 
-	return NULL;
+	return 1;
 
 }
 
 
-int kvs_hash_mod(kvs_hash_t *hash, char *key, char *value) {
+int kvs_hash_mod(kvs_hash_t *hash, char *key, char *value, unsigned int value_length) {
 
 	if (!hash || !key) return -1;
 
@@ -183,17 +188,17 @@ int kvs_hash_mod(kvs_hash_t *hash, char *key, char *value) {
 	// node --> 
 	kvs_free(node->value);
 
-	char *kvalue = kvs_malloc(strlen(value) + 1);
+	char *kvalue = kvs_malloc(value_length + 1);
 	if (kvalue == NULL) return -2;
-	memset(kvalue, 0, strlen(value) + 1);
-	strncpy(kvalue, value, strlen(value));
+	memset(kvalue, 0, value_length + 1);
+	strncpy(kvalue, value, value_length);
 
 	node->value = kvalue;
-	
+	node->value_length = value_length;
 	return 0;
 }
 
-int kvs_hash_count(kvs_hash_t *hash) {
+int kvs_hash_pair_count(kvs_hash_t *hash) {
 	return hash->count;
 }
 
@@ -203,7 +208,7 @@ int kvs_hash_del(kvs_hash_t *hash, char *key) {
 	int idx = _hash(key, MAX_TABLE_SIZE);
 
 	hashnode_t *head = hash->nodes[idx];
-	if (head == NULL) return -1; // noexist
+	if (head == NULL) return 1; // noexist
 	// head node
 	if (strcmp(head->key, key) == 0) {
 		hashnode_t *tmp = head->next;
@@ -224,7 +229,7 @@ int kvs_hash_del(kvs_hash_t *hash, char *key) {
 
 	if (cur->next == NULL) {
 		
-		return -1;
+		return 1;
 	}
 
 	hashnode_t *tmp = cur->next;
@@ -243,48 +248,16 @@ int kvs_hash_del(kvs_hash_t *hash, char *key) {
 
 int kvs_hash_exist(kvs_hash_t *hash, char *key) {
 
-	char *value = kvs_hash_get(hash, key);
-	if (!value) return 1;
+	if(hash == NULL || key == NULL) return -1;
+	int is_exist = kvs_hash_get(hash, key, NULL, NULL);
+	if (!is_exist) return 1;
 
 	return 0;
 	
 }
 
-#if 0
-int main() {
 
-	kvs_hash_create(&hash);
-
-	kvs_hash_set(&hash, "Teacher1", "King");
-	kvs_hash_set(&hash, "Teacher2", "Darren");
-	kvs_hash_set(&hash, "Teacher3", "Mark");
-	kvs_hash_set(&hash, "Teacher4", "Vico");
-	kvs_hash_set(&hash, "Teacher5", "Nick");
-
-	char *value1 = kvs_hash_get(&hash, "Teacher1");
-	printf("Teacher1 : %s\n", value1);
-
-	int ret = kvs_hash_mod(&hash, "Teacher1", "King1");
-	printf("mode Teacher1 ret : %d\n", ret);
-	
-	char *value2 = kvs_hash_get(&hash, "Teacher1");
-	printf("Teacher2 : %s\n", value1);
-
-	ret = kvs_hash_del(&hash, "Teacher1");
-	printf("delete Teacher1 ret : %d\n", ret);
-
-	ret = kvs_hash_exist(&hash, "Teacher1");
-	printf("Exist Teacher1 ret : %d\n", ret);
-
-	kvs_hash_destory(&hash);
-
-	return 0;
-}
-
-#endif
-
-
-static void init_engine(void* arg){
+static void init_engine(void){
 	kvs_hash_create(&global_hash);
 }
 
@@ -292,16 +265,16 @@ static void destory_engine(void){
 	kvs_hash_destory(&global_hash);
 }
 
-static int set(char *key, char *value){
-	return kvs_hash_set(&global_hash, key, value);
+static int set(char *key, unsigned int key_length, char *value, unsigned int value_length){
+	return kvs_hash_set(&global_hash, key, key_length, value, value_length);
 }
 
-static char* get(char *key){
-	return kvs_hash_get(&global_hash, key);
+static int get(char *key, char** value, unsigned int* value_length){
+	return kvs_hash_get(&global_hash, key, value, value_length);
 }
 
-static int mod(char *key, char *value){
-	return kvs_hash_mod(&global_hash, key, value);
+static int mod(char *key, char *value, unsigned int value_length){
+	return kvs_hash_mod(&global_hash, key, value, value_length);
 }
 
 static int del(char *key){

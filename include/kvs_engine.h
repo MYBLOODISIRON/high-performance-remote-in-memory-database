@@ -13,13 +13,13 @@
 
 typedef struct kvs_engine_s{
 	unsigned short status;
-	void (*init_engine) (void* );
-	void (*destory_engine) (void);
-	int (*set) (char* , char* );
-	char* (*get) (char* );
-	int (*mod) (char* , char* );
-	int (*del) (char* );
-	int (*exist) (char* );
+	void		(*init_engine)		(void);
+	void		(*destory_engine)	(void);
+	int			(*set)				(char*, unsigned int, char*, unsigned int);
+	int 		(*get)				(char*, char**, unsigned int*);
+	int			(*mod)				(char*, char*, unsigned int);
+	int			(*del)				(char*);
+	int			(*exist)			(char*);
 	int (*save) (char*);
 	int (*load_from_file) (char*);
 	int (*log) (char*, char*, char*,char*);

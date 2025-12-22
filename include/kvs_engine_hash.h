@@ -21,6 +21,7 @@ typedef struct hashnode_s {
 #if ENABLE_KEY_POINTER
 	char *key;
 	char *value;
+	unsigned int key_length, value_length;
 #else
 	char key[MAX_KEY_LEN];
 	char value[MAX_VALUE_LEN];
