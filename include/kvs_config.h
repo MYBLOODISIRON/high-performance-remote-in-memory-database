@@ -11,6 +11,6 @@ typedef struct kvs_config_s{
     unsigned short  master_port;
 }kvs_config_t;
 
-
-
+extern kvs_config_t global_config;
+int kvs_config_load_config(char *path);
 #endif
