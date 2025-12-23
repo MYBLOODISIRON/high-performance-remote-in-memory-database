@@ -17,5 +17,9 @@ typedef struct kvs_msg_s{
     kvs_statement_t     *statements;
 }kvs_msg_t;
 
+int kvs_msg_init                (kvs_msg_t *msg);
+int kvs_msg_destory             (kvs_msg_t *msg);
+int kvs_msg_attach_statements   (kvs_msg_t *msg, unsigned int n_statements, char *statements);
+int kvs_msg_set_meta            (kvs_msg_t *msg, unsigned int msg_total_length, unsigned int n_statements);
 
 #endif
