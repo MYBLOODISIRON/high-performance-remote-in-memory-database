@@ -251,9 +251,9 @@ int kvs_hash_exist(kvs_hash_t *hash, char *key) {
 	if(hash == NULL || key == NULL) return -1;
 	int is_exist = kvs_hash_get(hash, key, NULL, NULL);
 	if (!is_exist) return 1;
+	else if(is_exist > 0)return 0;
+	else return is_exist;
 
-	return 0;
-	
 }
 
 

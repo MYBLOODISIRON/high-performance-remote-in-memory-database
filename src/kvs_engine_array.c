@@ -198,7 +198,8 @@ int kvs_array_exist(kvs_array_t *inst, char *key) {
 
 	int is_exist = kvs_array_get(inst, key, NULL, NULL);
 	if(is_exist == 0)return 1;
-	return 0;
+	else if(is_exist > 0)return 0;
+	else return is_exist;
 }
 
 
