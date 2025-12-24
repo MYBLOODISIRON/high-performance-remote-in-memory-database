@@ -2,9 +2,11 @@
 #include <string.h>
 #include <stdlib.h>
 #include <arpa/inet.h>
-#include "memory.h"
+#include "memory_pool.h"
 #include "kvs_msg.h"
 
+
+int kvs_msg_stat_reset(kvs_statement_t* statement);
 unsigned int kvs_msg_stat_assignment(kvs_statement_t* statement, char *stat_start){
     // return the statement length when success; otherwise return 0;
     // 必须使用kvs_msg_stat_reset重置statement
@@ -117,11 +119,11 @@ int kvs_msg_destory(kvs_msg_t *msg){
     return 0;
 }
 
-int kvs_msg_attach_statements(kvs_msg_t *msg, unsigned int n_statements, char *statements){
+int kvs_msg_attach_statements(kvs_msg_t *msg, unsigned int n_statements, char *statements_buffer){
 
-    if(msg == NULL || statements == NULL) return -1;
+    if(msg == NULL || statements_buffer == NULL) return -1;
 
-    char *position = statements;
+    char *position = statements_buffer;
     msg->n_statements = n_statements;
 
     kvs_statement_t *statements = (kvs_statement_t*)kvs_malloc(msg->n_statements * sizeof(kvs_statement_t));

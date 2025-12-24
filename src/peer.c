@@ -5,10 +5,10 @@
 #include<unistd.h>
 #include<arpa/inet.h>
 #include<sys/socket.h>
-#include"kvstore.h"
 #include "peer.h"
 #include "kvs_connection.h"
 #include "memory_pool.h"
+#include "kvs_protocol.h"
 
 int peer_flag = 0; // 0 is master, 1 is servant;
 int peers[MAX_PEER];
@@ -113,9 +113,9 @@ int sync_to_other_peer(char *cmd, char *key, char *value, int fd){
             if(conn -> send_msg_length != 0){
                 not_send_msg = (char *)kvs_malloc(conn -> send_msg_length);
                 memcpy(not_send_msg, conn -> send_buffer, conn -> send_msg_length);
-                msg_length = conn -> send_msg_length + msg_length + strlen(KVS_STATEMENT_SEPARATOR) -1;
+                msg_length = conn -> send_msg_length + msg_length + strlen(KVS_PROT_RESPS_SAPARATOR) -1;
                 kvs_connection_set_sbuffer(conn, msg_length);
-                sprintf(conn -> send_buffer, "%s"KVS_STATEMENT_SEPARATOR"%s", not_send_msg, msg);
+                sprintf(conn -> send_buffer, "%s"KVS_PROT_RESPS_SAPARATOR"%s", not_send_msg, msg);
                 kvs_free(not_send_msg);
             }
             else{

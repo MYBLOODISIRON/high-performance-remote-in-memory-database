@@ -23,12 +23,10 @@ typedef struct kvs_connection_s{
 
 extern kvs_connection_t* connections[KVS_MAX_CONNECTION];
 
-extern int kvs_connection_init(kvs_connection_t * connection);
-extern int kvs_connection_destory(kvs_connection_t *connection);
 extern kvs_connection_t* kvs_get_connection(int fd);
 extern int kvs_connection_erase(int fd);
 extern int kvs_connection_set_rbuffer(kvs_connection_t *conn, size_t buffer_length);
 extern int kvs_connection_set_sbuffer(kvs_connection_t *conn, size_t buffer_length);
-extern int kvs_process_request(kvs_connection_t *conn);
+
 
 #endif

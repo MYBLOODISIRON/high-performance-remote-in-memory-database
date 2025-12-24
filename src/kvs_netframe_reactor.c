@@ -131,7 +131,7 @@ int kvs_reactor_action_accept(int listening_fd){
 
 	struct sockaddr_in client_addr;
 	socklen_t socklen = sizeof(client_addr);
-	int client_fd = accept(listening_fd, &client_addr, &socklen);
+	int client_fd = accept(listening_fd, (struct sockaddr*)&client_addr, &socklen);
 
 	if(client_fd < 0){
 		return -1;
@@ -166,7 +166,7 @@ int kvs_netframe_reactor_start(unsigned short port){
 	int connfd = 0;
 	reactor_action_t * action;
 	while(1){
-		nready = epoll_wait(epoll_fd, &events, 1024, -1);
+		nready = epoll_wait(epoll_fd, events, 1024, -1);
 		for(index = 0; index < nready; index ++){
 			connfd = events[index].data.fd;
 			action = kvs_netframe_reactor_get_act(connfd);

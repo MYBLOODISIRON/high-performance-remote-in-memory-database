@@ -401,7 +401,7 @@ int kvs_rbtree_set(kvs_rbtree_t *inst, char *key, unsigned int key_length, char 
 }
 
 
-int kvs_rbtree_get(kvs_rbtree_t *inst, char *key, char** value, unsigned int* value_length)  {
+int kvs_rbtree_get(kvs_rbtree_t *inst, char *key,const char** value, unsigned int* value_length)  {
 
 	// @return: <0 error; =0 find element; >0 element not exist
 
@@ -464,7 +464,7 @@ int kvs_rbtree_exist(kvs_rbtree_t *inst, char *key) {
 
 
 static void init_engine(void){
-	kvs_rbtree_create(&global_rbtree);
+	kvs_rbtree_init(&global_rbtree);
 }
 
 static void destory_engine(void){
@@ -475,7 +475,7 @@ static int set(char *key, unsigned int key_length, char *value, unsigned int val
 	return kvs_rbtree_set(&global_rbtree, key, key_length, value, value_length);
 }
 
-static int get(char *key, char** value, unsigned int* value_length){
+static int get(char *key,const char** value, unsigned int* value_length){
 	return kvs_rbtree_get(&global_rbtree, key, value, value_length);
 }
 
@@ -491,6 +491,8 @@ static int exist(char *key){
 	return kvs_rbtree_exist(&global_rbtree, key);
 }
 
+
+/*
 extern int save_kv_to_file(char *key, char *value, FILE* file);
 static void save_rbtree_to_file(rbtree *T, rbtree_node *node, FILE *file) {
 	if (node != T->nil) {
@@ -549,7 +551,7 @@ static int load_from_file(char *path){
 		buffer[kv_length - 1] = '\0';
 		char *key = strtok(buffer, " ");
 		char *value = buffer + strlen(key) + 1;
-		set(key, value);
+		set(key,0, value,0);
 		kvs_free(buffer);
 		fread(&kv_length, 4, 1, file);
 	}
@@ -574,7 +576,16 @@ kvs_engine_t kvs_engine_rbtree = {
 	.log = cmd_log,
 	.recovery = recovery,
 };
-
-
+*/
+kvs_engine_t kvs_engine_rbtree = {
+	.status = 0,
+	.init_engine = init_engine,
+	.destory_engine = destory_engine,
+	.set = set,
+	.get = get,
+	.mod = mod,
+	.del = del,
+	.exist = exist,
+};
 
 #endif

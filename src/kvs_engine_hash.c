@@ -137,7 +137,7 @@ int kvs_hash_set(kvs_hash_t *hash, char *key, unsigned int key_length, char *val
 }
 
 
-int kvs_hash_get(kvs_hash_t *hash, char *key, char* *value, unsigned int *value_length) {
+int kvs_hash_get(kvs_hash_t *hash, char *key,const char* *value, unsigned int *value_length) {
 
 	// @return: <0 error; =0 element exist; >0 element not exist
 	if(value != NULL) *value = NULL;
@@ -258,7 +258,7 @@ int kvs_hash_exist(kvs_hash_t *hash, char *key) {
 
 
 static void init_engine(void){
-	kvs_hash_create(&global_hash);
+	kvs_hash_init(&global_hash);
 }
 
 static void destory_engine(void){
@@ -269,7 +269,7 @@ static int set(char *key, unsigned int key_length, char *value, unsigned int val
 	return kvs_hash_set(&global_hash, key, key_length, value, value_length);
 }
 
-static int get(char *key, char** value, unsigned int* value_length){
+static int get(char *key,const char** value, unsigned int* value_length){
 	return kvs_hash_get(&global_hash, key, value, value_length);
 }
 
@@ -285,6 +285,8 @@ static int exist(char *key){
 	return kvs_hash_exist(&global_hash, key);
 }
 
+
+/*
 extern int save_kv_to_file(char *key, char *value, FILE* file);
 static int save(char *path){
 	if(path == NULL) path = "./data";
@@ -344,7 +346,7 @@ static int load_from_file(char *path){
 		buffer[kv_length - 1] = '\0';
 		char *key = strtok(buffer, " ");
 		char *value = buffer + strlen(key) + 1;
-		set(key, value);
+		set(key, 0, value, 0);
 		kvs_free(buffer);
 		fread(&kv_length, 4, 1, file);
 	}
@@ -368,8 +370,15 @@ kvs_engine_t kvs_engine_hash = {
 	.log = cmd_log,
 	.recovery = recovery,
 };
-
-
-
-
+*/
+kvs_engine_t kvs_engine_hash = {
+	.status = 0,
+	.init_engine = init_engine,
+	.destory_engine = destory_engine,
+	.set = set,
+	.get = get,
+	.mod = mod,
+	.del = del,
+	.exist = exist,
+};
 #endif

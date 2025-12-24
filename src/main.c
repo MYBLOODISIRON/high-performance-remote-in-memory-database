@@ -1,43 +1,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#include "kvstore.h"
-#include "peer.h"
 #include "kvs_engine.h"
 #include "memory_pool.h"
-
-/*
- * [1] is port
-
- * [2] is peer flag: 0 master; 1 servant;
- * [3] is master_address
- * [4] is masteer_port
-*/
+#include "kvs_network_frame.h"
+#include "kvs_config.h"
 
 int main(int argc, char *argv[]) {
-	if(argc < 2){
-		printf("port is nessary.\n");
-		exit(-1);
-	}
-	int port = atoi(argv[1]);
+	kvs_config_load_config(argv[1]);
 
-	if(argv[2] != NULL)
-		peer_flag = atoi(argv[2]);
-	if(peer_flag == 1){
-		if(argc < 5){
-			printf("peer flag is set, master address and port is nessary.\n");
-			exit(-1);
-		}
-		master_address = argv[3];
-		master_port = atoi(argv[4]);
-	}
+
 	kvs_mp_init();
 	kvs_engine_init();
-	kvs_engine_load_from_file();
-	kvs_engine_recovery();
+
 #if (NETWORK_SELECT == NETWORK_REACTOR)
-	reactor_start(port, kvs_protocol);  //
+	kvs_netframe_reactor_start(global_config.host_port);
 #elif (NETWORK_SELECT == NETWORK_PROACTOR)
 	ntyco_start(port, kvs_protocol);
 #elif (NETWORK_SELECT == NETWORK_NTYCO)

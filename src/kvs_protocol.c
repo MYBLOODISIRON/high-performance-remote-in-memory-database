@@ -1,10 +1,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <arpa/inet.h>
+
 #include "kvs_protocol.h"
 #include "kvs_msg.h"
 #include "kvs_engine.h"
 #include "kvs_connection.h"
+#include "memory_pool.h"
 
 const char* kvs_protocol_command[] = {
     "SET",  "GET",  "DEL",  "MOD",  "EXIST",
@@ -72,7 +75,7 @@ int kvs_protocol_search_cmd(char* command){
     return cmd;
 }
 
-int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, char **response){
+int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const char **response){
     if(stat == NULL) return -1;
     if(resp_len != NULL) *resp_len = 0;
     if(response != NULL) *response = NULL;
@@ -387,8 +390,8 @@ int kvs_protocol_exec_stat_for_log(kvs_statement_t *stat){
     return exec_status;
 }
 
-int kvs_protcol_resp_const
-(unsigned int resp_len[], char* partial_resp[], unsigned int resp_count, kvs_connection_t* conn){
+int kvs_protocol_resp_const
+(unsigned int resp_len[],const char* partial_resp[], unsigned int resp_count, kvs_connection_t* conn){
     if(conn == NULL || resp_len == NULL || partial_resp == NULL || resp_count == 0)return -1;
 
     unsigned int total_len = 0;
@@ -420,7 +423,7 @@ int kvs_protocol_process_request(kvs_connection_t *conn){
     kvs_msg_set_meta(&msg, conn->recv_msg_length, n_statements);
     kvs_msg_attach_statements(&msg, n_statements, recv_msg + 4);
 
-    char* *responses = (char*)kvs_malloc(n_statements * sizeof(void*));
+    const char* *responses = (const char**)kvs_malloc(n_statements * sizeof(void*));
     unsigned int *resp_len = (unsigned int*)kvs_malloc(n_statements * sizeof(void*));
 
     for(int stat_index = 0; stat_index < n_statements; stat_index ++){

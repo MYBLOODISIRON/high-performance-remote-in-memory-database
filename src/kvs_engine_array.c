@@ -40,7 +40,7 @@ void kvs_array_destory(kvs_array_t *inst) {
 
 }
 
-int kvs_array_get(kvs_array_t *inst, char *key, char* *value, unsigned int* value_length) {
+int kvs_array_get(kvs_array_t *inst, char *key,const char* *value, unsigned int* value_length) {
 
 	// @return: <0 error; =0 find element; >0 element not exist
 
@@ -77,7 +77,7 @@ int kvs_array_set(kvs_array_t *inst, char *key, unsigned int key_length, char *v
 	if (inst->total == KVS_ARRAY_SIZE) return -1;
 
 	int if_exist = kvs_array_get(inst, key, NULL, NULL);
-	if(if_exist = 0)return 1;
+	if(if_exist == 0)return 1;
 
 	char *kcopy = kvs_malloc(key_length + 1);
 	if (kcopy == NULL) return -2;
@@ -215,7 +215,7 @@ static int set(char *key, unsigned int key_length, char* value, unsigned int val
 	return kvs_array_set(&global_array, key, key_length, value, value_length);
 }
 
-static int get(char *key, char* *value, unsigned int* value_length){
+static int get(char *key,const char* *value, unsigned int* value_length){
 	return kvs_array_get(&global_array, key, value, value_length);
 }
 
@@ -231,7 +231,7 @@ static int exist(char *key){
 	return kvs_array_exist(&global_array, key);
 }
 
-
+/*
 
 int save_kv_to_file(char *key, char*value, FILE*file){
 	if(key == NULL || value == NULL || file == NULL){
@@ -244,10 +244,7 @@ int save_kv_to_file(char *key, char*value, FILE*file){
 	fprintf(file, "%s %s\n", key, value);
 	return 0;
 }
-/*
- *retun value 0 is success, other is failed.
- *default path is ./data
-*/
+
 static int save(char *path){
 	if(path == NULL)
 		path = "./data";
@@ -283,7 +280,7 @@ static int load_from_file(char *path){
 		buffer[kv_length - 1] = '\0';
 		char *key = strtok(buffer, " ");
 		char *value = buffer + strlen(key) + 1;
-		set(key, value);
+		set(key, 0, value, 0);
 		kvs_free(buffer);
 		fread(&kv_length, 4, 1, file);
 	}
@@ -379,8 +376,15 @@ kvs_engine_t kvs_engine_array = {
 	.log = cmd_log,
 	.recovery = recovery,
 };
-
-
-
-
+*/
+kvs_engine_t kvs_engine_array = {
+	.status = 0,
+	.init_engine = init_engine,
+	.destory_engine = destory_engine,
+	.set = set,
+	.get = get,
+	.mod = mod,
+	.del = del,
+	.exist = exist,
+};
 #endif

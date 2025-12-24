@@ -39,13 +39,13 @@ kvs_engine_t *select_kvs_engine(int engine){
 
 int kvs_engine_init(void){
 	#if ENABLE_ARRAY
-		kvs_engine_array.init_engine(NULL);
+		kvs_engine_array.init_engine();
 	#endif
 	#if ENABLE_HASH
-		kvs_engine_hash.init_engine(NULL);
+		kvs_engine_hash.init_engine();
 	#endif
 	#if ENABLE_RBTREE
-		kvs_engine_rbtree.init_engine(NULL);
+		kvs_engine_rbtree.init_engine();
 	#endif
 	return 0;
 }
@@ -63,6 +63,8 @@ int kvs_engine_destory(void){
 	return 0;
 }
 
+
+/*
 int kvs_engine_load_from_file(void){
 	#if ENABLE_ARRAY
 		kvs_engine_array.load_from_file(KVS_ENGINE_ARRAY_DATA_PATH);
@@ -92,6 +94,8 @@ int kvs_engine_save_data(void){
 	#endif
 	return 0;
 }
+
+*/
 
 
 int kvs_engine_recovery(){

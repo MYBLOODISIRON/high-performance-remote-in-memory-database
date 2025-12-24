@@ -16,7 +16,7 @@ typedef struct kvs_engine_s{
 	void		(*init_engine)		(void);
 	void		(*destory_engine)	(void);
 	int			(*set)				(char*, unsigned int, char*, unsigned int);
-	int 		(*get)				(char*, char**, unsigned int*);
+	int 		(*get)				(char*,const char**, unsigned int*);
 	int			(*mod)				(char*, char*, unsigned int);
 	int			(*del)				(char*);
 	int			(*exist)			(char*);

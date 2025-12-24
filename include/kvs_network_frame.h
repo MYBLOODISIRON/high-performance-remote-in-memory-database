@@ -8,5 +8,5 @@
 #define NETWORK_SELECT		NETWORK_REACTOR
 
 
-
+#include "kvs_netframe_reactor.h"
 #endif

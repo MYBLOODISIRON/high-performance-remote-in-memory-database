@@ -8,6 +8,7 @@ kvs_config_t global_config;
 
 const char *kvs_config_key[]={
     "HOST PORT",
+    "ENABLE LOG"
     "ENABLE PEER",
     "IS MASTER",
     "MASTER IP",
@@ -18,6 +19,7 @@ enum kvs_config_key{
     KVS_CONFIG_KEY_START = 0,
 
     KVS_CONFIG_KEY_HOST_PORT = KVS_CONFIG_KEY_START,
+    KVS_CONFIG_KEY_ENABLE_LOG,
     KVS_CONFIG_KEY_ENABLE_PEER,
     KVS_CONFIG_KEY_IS_MASTER,
     KVS_CONFIG_KEY_MASTER_IP,
@@ -32,6 +34,17 @@ int kvs_config_doing(enum kvs_config_key key, char *value){
     switch(key){
         case KVS_CONFIG_KEY_HOST_PORT:
             global_config.host_port = atoi(value);
+        break;
+        case KVS_CONFIG_KEY_ENABLE_LOG:
+            if(0 == strcmp(value, "ON")){
+                global_config.enable_log = 1;
+            }
+            else if(0 == strcmp(value, "OFF")){
+                global_config.enable_log = 0;
+            }
+            else{
+                return -2;
+            }
         break;
         case KVS_CONFIG_KEY_ENABLE_PEER:
             if(0 == strcmp(value, "ON")){
@@ -52,7 +65,7 @@ int kvs_config_doing(enum kvs_config_key key, char *value){
                 global_config.is_master = 0;
             }
             else{
-                return -3;
+                return -2;
             }
         break;
         case KVS_CONFIG_KEY_MASTER_IP:
@@ -60,6 +73,9 @@ int kvs_config_doing(enum kvs_config_key key, char *value){
         break;
         case KVS_CONFIG_KEY_MASTER_PORT:
             global_config.master_port = atoi(value);
+        break;
+        default:
+            return -3;
         break;
     }
     return 0;
