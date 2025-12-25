@@ -13,6 +13,7 @@ typedef struct kvs_statement_s{
 
 typedef struct kvs_request_s{
     unsigned int        msg_total_length;
+    unsigned int        msg_body_length;
     unsigned int        n_statements;
     kvs_statement_t     *statements;
 }kvs_request_t;
@@ -20,7 +21,7 @@ typedef struct kvs_request_s{
 int kvs_msg_request_init                (kvs_request_t *msg);
 int kvs_msg_request_destroy             (kvs_request_t *msg);
 int kvs_msg_request_parser_statements   (kvs_request_t *msg, unsigned int n_statements, char *statements);
-int kvs_msg_request_set_meta            (kvs_request_t *msg, unsigned int msg_total_length, unsigned int n_statements);
+int kvs_msg_request_set_meta            (kvs_request_t *msg, unsigned int msg_body_length, unsigned int n_statements);
 
 
 
@@ -31,6 +32,7 @@ typedef struct kvs_repsonse_s{
 
 typedef struct kvs_responses_s{
     unsigned int    msg_total_length;
+    unsigned int    msg_body_length;
     unsigned int    n_resps;
     kvs_response_t  *resps;
 }kvs_responses_t;

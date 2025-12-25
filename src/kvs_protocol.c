@@ -17,6 +17,28 @@ const char* kvs_protocol_command[] = {
     "SAVE"
 };
 
+const int kvs_protocol_cmd_len[] = {
+    KVS_PROT_CMDLEN_SET,
+    KVS_PROT_CMDLEN_GET,
+    KVS_PROT_CMDLEN_DEL,
+    KVS_PROT_CMDLEN_MOD,
+    KVS_PROT_CMDLEN_EXIST,
+
+    KVS_PROT_CMDLEN_HSET,
+    KVS_PROT_CMDLEN_HGET,
+    KVS_PROT_CMDLEN_HDEL,
+    KVS_PROT_CMDLEN_HMOD,
+    KVS_PROT_CMDLEN_HEXIST,
+
+    KVS_PROT_CMDLEN_RSET,
+    KVS_PROT_CMDLEN_RGET,
+    KVS_PROT_CMDLEN_RDEL,
+    KVS_PROT_CMDLEN_RMOD,
+    KVS_PROT_CMDLEN_REXIST,
+
+    KVS_PROT_CMDLEN_SAVE,
+};
+
 
 enum kvs_protocol_command{
     KVS_PROT_CMD_START = 0,
@@ -44,6 +66,28 @@ enum kvs_protocol_command{
     KVS_PROT_CMD_COUNT
 };
 
+enum kvs_protocol_cmd_len{
+    KVS_PROT_CMDLEN_SET     = 3,
+    KVS_PROT_CMDLEN_GET     = 3,
+    KVS_PROT_CMDLEN_DEL     = 3,
+    KVS_PROT_CMDLEN_MOD     = 3,
+    KVS_PROT_CMDLEN_EXIST   = 5,
+
+    KVS_PROT_CMDLEN_HSET    = 4,
+    KVS_PROT_CMDLEN_HGET    = 4,
+    KVS_PROT_CMDLEN_HDEL    = 4,
+    KVS_PROT_CMDLEN_HMOD    = 4,
+    KVS_PROT_CMDLEN_HEXIST  = 6,
+
+    KVS_PROT_CMDLEN_RSET    = 4,
+    KVS_PROT_CMDLEN_RGET    = 4,
+    KVS_PROT_CMDLEN_RDEL    = 4,
+    KVS_PROT_CMDLEN_RMOD    = 4,
+    KVS_PROT_CMDLEN_REXIST  = 6,
+
+    KVS_PROT_CMDLEN_SAVE    = 4,
+};
+
 
 const char* kvs_protocol_resp[] = {
     "OK",   "ERROR",    "EXIST",
@@ -64,10 +108,10 @@ enum kvs_protocol_resp_len{
 };
 
 
-int kvs_protocol_search_cmd(char* command){
+int kvs_protocol_search_cmd(char* command, unsigned int cmd_len){
     int cmd;
     for(cmd = KVS_PROT_CMD_START; cmd < KVS_PROT_CMD_COUNT; cmd ++){
-        if(0 == strcmp(command, kvs_protocol_command[cmd])){
+        if(cmd_len == kvs_protocol_cmd_len[cmd] && 0 == strncmp(command, kvs_protocol_command[cmd], cmd_len)){
             break;
         }
     }
@@ -80,7 +124,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
     if(resp_len != NULL) *resp_len = 0;
     if(response != NULL) *response = NULL;
 
-    int cmd = kvs_protocol_search_cmd(stat->cmd);
+    int cmd = kvs_protocol_search_cmd(stat->cmd, stat->cmd_length);
 
     int exec_status = 0;
     switch(cmd){
@@ -337,7 +381,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
 int kvs_protocol_exec_stat_for_log(kvs_statement_t *stat){
     if(stat == NULL) return -1;
 
-    int cmd = kvs_protocol_search_cmd(stat->cmd);
+    int cmd = kvs_protocol_search_cmd(stat->cmd, stat->cmd_length);
 
     int exec_status = 0;
     switch(cmd){
