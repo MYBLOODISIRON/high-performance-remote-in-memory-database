@@ -17,6 +17,29 @@ const char* kvs_protocol_command[] = {
     "SAVE"
 };
 
+enum kvs_protocol_cmd_len{
+    KVS_PROT_CMDLEN_SET     = 3,
+    KVS_PROT_CMDLEN_GET     = 3,
+    KVS_PROT_CMDLEN_DEL     = 3,
+    KVS_PROT_CMDLEN_MOD     = 3,
+    KVS_PROT_CMDLEN_EXIST   = 5,
+
+    KVS_PROT_CMDLEN_HSET    = 4,
+    KVS_PROT_CMDLEN_HGET    = 4,
+    KVS_PROT_CMDLEN_HDEL    = 4,
+    KVS_PROT_CMDLEN_HMOD    = 4,
+    KVS_PROT_CMDLEN_HEXIST  = 6,
+
+    KVS_PROT_CMDLEN_RSET    = 4,
+    KVS_PROT_CMDLEN_RGET    = 4,
+    KVS_PROT_CMDLEN_RDEL    = 4,
+    KVS_PROT_CMDLEN_RMOD    = 4,
+    KVS_PROT_CMDLEN_REXIST  = 6,
+
+    KVS_PROT_CMDLEN_SAVE    = 4,
+};
+
+
 const int kvs_protocol_cmd_len[] = {
     KVS_PROT_CMDLEN_SET,
     KVS_PROT_CMDLEN_GET,
@@ -64,28 +87,6 @@ enum kvs_protocol_command{
     KVS_PROT_CMD_SAVE,
 
     KVS_PROT_CMD_COUNT
-};
-
-enum kvs_protocol_cmd_len{
-    KVS_PROT_CMDLEN_SET     = 3,
-    KVS_PROT_CMDLEN_GET     = 3,
-    KVS_PROT_CMDLEN_DEL     = 3,
-    KVS_PROT_CMDLEN_MOD     = 3,
-    KVS_PROT_CMDLEN_EXIST   = 5,
-
-    KVS_PROT_CMDLEN_HSET    = 4,
-    KVS_PROT_CMDLEN_HGET    = 4,
-    KVS_PROT_CMDLEN_HDEL    = 4,
-    KVS_PROT_CMDLEN_HMOD    = 4,
-    KVS_PROT_CMDLEN_HEXIST  = 6,
-
-    KVS_PROT_CMDLEN_RSET    = 4,
-    KVS_PROT_CMDLEN_RGET    = 4,
-    KVS_PROT_CMDLEN_RDEL    = 4,
-    KVS_PROT_CMDLEN_RMOD    = 4,
-    KVS_PROT_CMDLEN_REXIST  = 6,
-
-    KVS_PROT_CMDLEN_SAVE    = 4,
 };
 
 
