@@ -390,27 +390,6 @@ int kvs_protocol_exec_stat_for_log(kvs_statement_t *stat){
     return exec_status;
 }
 
-int kvs_protocol_resp_const
-(unsigned int resp_len[],const char* partial_resp[], unsigned int resp_count, kvs_connection_t* conn){
-    if(conn == NULL || resp_len == NULL || partial_resp == NULL || resp_count == 0)return -1;
-
-    unsigned int total_len = 0;
-    int resp_idx = 0;
-    for(resp_idx = 0; resp_idx < resp_count; resp_idx ++){
-        total_len += resp_len[resp_idx];
-    }
-    total_len += (sizeof(KVS_PROT_RESPS_SAPARATOR) * resp_count);
-
-    kvs_connection_set_sbuffer(conn, total_len + 1);
-    conn->send_msg_length = total_len;
-
-    char *write_position = conn->send_buffer;
-    for(resp_idx = 0; resp_idx < resp_count; resp_idx ++){
-        write_position += sprintf(write_position, "%s"KVS_PROT_RESPS_SAPARATOR, partial_resp[resp_idx]);
-    }
-
-    return 0;
-}
 
 int kvs_protocol_process_request(kvs_connection_t *conn){
     if(conn == NULL) return -1;
@@ -418,22 +397,28 @@ int kvs_protocol_process_request(kvs_connection_t *conn){
     char *recv_msg = conn->recv_buffer;
     unsigned int n_statements = ntohl(*((unsigned int *)recv_msg));
 
-    kvs_msg_t msg;
-    kvs_msg_init(&msg);
-    kvs_msg_set_meta(&msg, conn->recv_msg_length, n_statements);
-    kvs_msg_attach_statements(&msg, n_statements, recv_msg + 4);
+    kvs_request_t msg;
+    kvs_msg_request_init(&msg);
+    kvs_msg_request_set_meta(&msg, conn->recv_msg_length, n_statements);
+    kvs_msg_request_parser_statements(&msg, n_statements, recv_msg + 4);
 
-    const char* *responses = (const char**)kvs_malloc(n_statements * sizeof(void*));
-    unsigned int *resp_len = (unsigned int*)kvs_malloc(n_statements * sizeof(void*));
+    kvs_response_t *resp = kvs_msg_get_response(n_statements);
 
     for(int stat_index = 0; stat_index < n_statements; stat_index ++){
-        kvs_protocol_exec_stat(&msg.statements[stat_index], &resp_len[stat_index], &responses[stat_index]);
+        kvs_protocol_exec_stat(&msg.statements[stat_index], &resp[stat_index].resp_len, &resp[stat_index].resp);
     }
+    kvs_msg_request_destroy(&msg);
 
-    kvs_protocol_resp_const(resp_len, responses, n_statements, conn);
+    kvs_responses_t resps;
+    kvs_msg_responses_init(&resps);
+    kvs_msg_response_attach_resps(&resps, resp, n_statements);
 
-    kvs_free(responses);
-    kvs_free(resp_len);
-    kvs_msg_destory(&msg);
+    kvs_connection_set_sbuffer(conn, resps.msg_total_length + 1);
+    kvs_msg_responses_construct(&resps, conn->send_buffer, conn->send_buffer_length);
+    conn->send_msg_length = resps.msg_total_length;
+    conn->send_buffer[resps.msg_total_length] = '\0';
+
+
+    kvs_msg_responses_destory(&resps);
     return 0;
 }

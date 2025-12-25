@@ -11,15 +11,34 @@ typedef struct kvs_statement_s{
     char            *value;
 }kvs_statement_t;
 
-typedef struct kvs_msg_s{
+typedef struct kvs_request_s{
     unsigned int        msg_total_length;
     unsigned int        n_statements;
     kvs_statement_t     *statements;
-}kvs_msg_t;
+}kvs_request_t;
 
-int kvs_msg_init                (kvs_msg_t *msg);
-int kvs_msg_destory             (kvs_msg_t *msg);
-int kvs_msg_attach_statements   (kvs_msg_t *msg, unsigned int n_statements, char *statements);
-int kvs_msg_set_meta            (kvs_msg_t *msg, unsigned int msg_total_length, unsigned int n_statements);
+int kvs_msg_request_init                (kvs_request_t *msg);
+int kvs_msg_request_destroy             (kvs_request_t *msg);
+int kvs_msg_request_parser_statements   (kvs_request_t *msg, unsigned int n_statements, char *statements);
+int kvs_msg_request_set_meta            (kvs_request_t *msg, unsigned int msg_total_length, unsigned int n_statements);
+
+
+
+typedef struct kvs_repsonse_s{
+    unsigned int    resp_len;
+    const char      *resp;
+}kvs_response_t;
+
+typedef struct kvs_responses_s{
+    unsigned int    msg_total_length;
+    unsigned int    n_resps;
+    kvs_response_t  *resps;
+}kvs_responses_t;
+
+int kvs_msg_responses_init(kvs_responses_t* resps);
+int kvs_msg_responses_destory(kvs_responses_t *resps);
+int kvs_msg_response_attach_resps(kvs_responses_t* responses, kvs_response_t* resp, unsigned int n_resps);
+int kvs_msg_responses_construct(kvs_responses_t* responses, char *responses_buffer, unsigned int buffer_length);
+kvs_response_t* kvs_msg_get_response(unsigned int count);
 
 #endif

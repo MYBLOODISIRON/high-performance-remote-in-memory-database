@@ -99,15 +99,16 @@ int kvs_netframe_reactor_actreg(int connfd, action_procedure in_action, action_p
 int kvs_reactor_action_recv(int connfd){
 
 	unsigned int msg_len = 0;
-	recv(connfd, &msg_len, 4, 0);
 
-	if(msg_len > 0){
+	if(recv(connfd, &msg_len, 4, 0) > 0){
 		kvs_connection_t *conn = kvs_get_connection(connfd);
 		kvs_connection_set_rbuffer(conn, msg_len + 1);
 		recv(connfd, conn->recv_buffer, msg_len, 0);
 		conn->recv_buffer[msg_len] = '\0';
 		conn->recv_msg_length = msg_len;
 		kvs_protocol_process_request(conn);
+		
+		kvs_netframe_reactor_evemod(connfd, KVS_NETFRAME_REACTOR_EVENT_TYPEOUT);
 		return 0;
 	}
 	else{
@@ -123,7 +124,11 @@ int kvs_reactor_action_recv(int connfd){
 
 int kvs_reactor_action_send(int connfd){
 	kvs_connection_t *conn = kvs_get_connection(connfd);
-	send(connfd, conn->send_buffer, conn->send_msg_length, 0);
+	if(conn->send_msg_length > 0 ){
+		send(connfd, conn->send_buffer, conn->send_msg_length, 0);
+		conn->send_msg_length = 0;	
+	}
+	kvs_netframe_reactor_evemod(connfd, KVS_NETFRAME_REACTOR_EVENT_TYPEIN);
 	return 0;
 }
 

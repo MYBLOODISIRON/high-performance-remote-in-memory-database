@@ -94,7 +94,7 @@ int kvs_msg_stat_reset(kvs_statement_t* statement){
 
 
 
-int kvs_msg_init(kvs_msg_t *msg){
+int kvs_msg_request_init(kvs_request_t *msg){
     if(msg == NULL) return -1;
     msg->msg_total_length = 0;
     msg->n_statements = 0;
@@ -103,7 +103,7 @@ int kvs_msg_init(kvs_msg_t *msg){
     return 0;
 }
 
-int kvs_msg_destory(kvs_msg_t *msg){
+int kvs_msg_request_destroy(kvs_request_t *msg){
     if(msg == NULL) return -1;
     if(msg->statements == NULL){
         msg->msg_total_length = msg->n_statements = 0;
@@ -119,7 +119,7 @@ int kvs_msg_destory(kvs_msg_t *msg){
     return 0;
 }
 
-int kvs_msg_attach_statements(kvs_msg_t *msg, unsigned int n_statements, char *statements_buffer){
+int kvs_msg_request_parser_statements(kvs_request_t *msg, unsigned int n_statements, char *statements_buffer){
 
     if(msg == NULL || statements_buffer == NULL) return -1;
 
@@ -145,9 +145,87 @@ int kvs_msg_attach_statements(kvs_msg_t *msg, unsigned int n_statements, char *s
     return -2;
 }
 
-int kvs_msg_set_meta(kvs_msg_t *msg, unsigned int msg_total_length, unsigned int n_statements){
+int kvs_msg_request_set_meta(kvs_request_t *msg, unsigned int msg_total_length, unsigned int n_statements){
     if(msg == NULL) return -1;
-    msg->msg_total_length = msg_total_length;
-    msg->n_statements = n_statements;
+    if(msg->statements == NULL){
+        msg->msg_total_length = msg_total_length;
+        msg->n_statements = n_statements;
+        return 0;
+    }
+    
+    return 1;
+}
+
+int kvs_msg_responses_init(kvs_responses_t *resps){
+    if(resps == NULL) return -1;
+    resps->msg_total_length = 0;
+    resps->n_resps = 0;
+    resps->resps = NULL;
     return 0;
+}
+
+int kvs_msg_responses_destory(kvs_responses_t *resps){
+    if(resps == NULL) return -1;
+    if(resps->resps != NULL){
+        kvs_free(resps->resps);
+        resps->msg_total_length = 0;
+        resps->n_resps = 0;
+        return 0;
+    }
+    else{
+        resps->msg_total_length = 0;
+        resps->n_resps = 0;
+        return 0;
+    }
+}
+
+int kvs_msg_calculate_resp_len(kvs_response_t *resp, unsigned int n_resps, unsigned int *msg_total_len){
+    if(resp == NULL || n_resps == 0 || msg_total_len == NULL) return -1;
+    unsigned int len = 8 + 4 * n_resps;
+
+    for(int i = 0; i < n_resps; i ++){
+        len += resp[i].resp_len;
+    }
+
+    *msg_total_len = len;
+    return 0;
+}
+
+int kvs_msg_response_attach_resps(kvs_responses_t* responses, kvs_response_t* resp, unsigned int n_resps){
+    if(responses == NULL || resp == NULL || n_resps == 0) return -1;
+    responses->n_resps = n_resps;
+    responses->resps = resp;
+    kvs_msg_calculate_resp_len(resp, n_resps, (unsigned int*)responses);
+    return 0;
+}
+
+int kvs_msg_responses_construct(kvs_responses_t *responses, char *responses_buffer, unsigned int buffer_length){
+    if(responses == NULL || responses_buffer == NULL || responses->resps == NULL)return -1;
+    if(responses -> msg_total_length > buffer_length)return -2;
+
+    char *position = responses_buffer;
+    int data = htonl(responses->msg_total_length);
+    memcpy(position, &data, 4);
+    position += 4;
+
+    data = htonl(responses->n_resps);
+    memcpy(position, &data, 4);
+    position += 4;
+
+    int resp_idx = 0;
+    kvs_response_t* resp = NULL;
+    for(resp_idx = 0; resp_idx < responses->n_resps; resp_idx ++){
+        resp = responses->resps + resp_idx;
+        data = htonl(resp->resp_len);
+        memcpy(position, &data, 4);
+        position +=4;
+
+        memcpy(position, resp->resp, resp->resp_len);
+        position += resp->resp_len;
+    }
+    return 0;
+}
+
+kvs_response_t* kvs_msg_get_response(unsigned int count){
+    return (kvs_response_t*)kvs_malloc(count * sizeof(kvs_responses_t));
 }
