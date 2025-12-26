@@ -298,18 +298,21 @@ rbtree_node *rbtree_delete(rbtree *T, rbtree_node *z) {
 	return y;
 }
 
-rbtree_node *rbtree_search(rbtree *T, KEY_TYPE key) {
+rbtree_node *rbtree_search(rbtree *T, KEY_TYPE key, unsigned int key_length) {
 
 	rbtree_node *node = T->root;
 	while (node != T->nil) {
 #if ENABLE_KEY_CHAR
 
-		if (strcmp(key, node->key) < 0) {
+		if (strncmp(key, node->key, key_length) < 0) {
 			node = node->left;
-		} else if (strcmp(key, node->key) > 0) {
+		} else if (strncmp(key, node->key, key_length) > 0) {
 			node = node->right;
 		} else {
-			return node;
+			if(key_length == node->key_length)
+				return node;
+			else
+				node = node->left;
 		}
 
 #else
@@ -381,7 +384,7 @@ void kvs_rbtree_destory(kvs_rbtree_t *inst) {
 int kvs_rbtree_set(kvs_rbtree_t *inst, char *key, unsigned int key_length, char *value, unsigned int value_length) {
 
 	if (!inst || !key || !value) return -1;
-	rbtree_node *node = rbtree_search(inst, key);
+	rbtree_node *node = rbtree_search(inst, key, key_length);
 	if(node != inst->nil)return 1;
 	node = (rbtree_node*)kvs_malloc(sizeof(rbtree_node));
 		
@@ -401,14 +404,14 @@ int kvs_rbtree_set(kvs_rbtree_t *inst, char *key, unsigned int key_length, char 
 }
 
 
-int kvs_rbtree_get(kvs_rbtree_t *inst, char *key,const char** value, unsigned int* value_length)  {
+int kvs_rbtree_get(kvs_rbtree_t *inst, char *key, unsigned int key_length, const char** value, unsigned int* value_length)  {
 
 	// @return: <0 error; =0 find element; >0 element not exist
 
 	if(value != NULL) *value = NULL;
 	if(value_length != NULL) *value_length = 0;
 	if (!inst || !key) return -1;
-	rbtree_node *node = rbtree_search(inst, key);
+	rbtree_node *node = rbtree_search(inst, key, key_length);
 	if (!node) return 1; // no exist
 	if (node == inst->nil) return 1;
 
@@ -418,11 +421,11 @@ int kvs_rbtree_get(kvs_rbtree_t *inst, char *key,const char** value, unsigned in
 	return 0;
 }
 
-int kvs_rbtree_del(kvs_rbtree_t *inst, char *key) {
+int kvs_rbtree_del(kvs_rbtree_t *inst, char *key, unsigned int key_length) {
 
 	if (!inst || !key) return -1;
 
-	rbtree_node *node = rbtree_search(inst, key);
+	rbtree_node *node = rbtree_search(inst, key, key_length);
 	if (!node) return 1; // no exist
 	
 	rbtree_node *cur = rbtree_delete(inst, node);
@@ -431,11 +434,11 @@ int kvs_rbtree_del(kvs_rbtree_t *inst, char *key) {
 	return 0;
 }
 
-int kvs_rbtree_mod(kvs_rbtree_t *inst, char *key, char *value, unsigned int value_length) {
+int kvs_rbtree_mod(kvs_rbtree_t *inst, char *key, unsigned int key_length, char *value, unsigned int value_length) {
 
 	if (!inst || !key || !value) return -1;
 
-	rbtree_node *node = rbtree_search(inst, key);
+	rbtree_node *node = rbtree_search(inst, key, key_length);
 	if (!node) return 1; // no exist
 	if (node == inst->nil) return 1;
 	
@@ -451,15 +454,15 @@ int kvs_rbtree_mod(kvs_rbtree_t *inst, char *key, char *value, unsigned int valu
 
 }
 
-int kvs_rbtree_exist(kvs_rbtree_t *inst, char *key) {
+int kvs_rbtree_exist(kvs_rbtree_t *inst, char *key, unsigned int key_length) {
 
 	if (!inst || !key) return -1;
 
-	rbtree_node *node = rbtree_search(inst, key);
-	if (!node) return 1; // no exist
-	if (node == inst->nil) return 1;
+	rbtree_node *node = rbtree_search(inst, key, key_length);
+	if (!node) return 0; // no exist
+	if (node == inst->nil) return 0;
 
-	return 0;
+	return 1;
 }
 
 
@@ -475,20 +478,20 @@ static int set(char *key, unsigned int key_length, char *value, unsigned int val
 	return kvs_rbtree_set(&global_rbtree, key, key_length, value, value_length);
 }
 
-static int get(char *key,const char** value, unsigned int* value_length){
-	return kvs_rbtree_get(&global_rbtree, key, value, value_length);
+static int get(char *key, unsigned int key_length, const char** value, unsigned int* value_length){
+	return kvs_rbtree_get(&global_rbtree, key, key_length, value, value_length);
 }
 
-static int mod(char *key, char *value, unsigned int value_length){
-	return kvs_rbtree_mod(&global_rbtree, key, value, value_length);
+static int mod(char *key, unsigned int key_length, char *value, unsigned int value_length){
+	return kvs_rbtree_mod(&global_rbtree, key, key_length, value, value_length);
 }
 
-static int del(char *key){
-	return kvs_rbtree_del(&global_rbtree, key);
+static int del(char *key, unsigned int key_length){
+	return kvs_rbtree_del(&global_rbtree, key, key_length);
 }
 
-static int exist(char *key){
-	return kvs_rbtree_exist(&global_rbtree, key);
+static int exist(char *key, unsigned int key_length){
+	return kvs_rbtree_exist(&global_rbtree, key, key_length);
 }
 
 

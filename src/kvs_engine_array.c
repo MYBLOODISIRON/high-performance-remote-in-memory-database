@@ -40,7 +40,7 @@ void kvs_array_destory(kvs_array_t *inst) {
 
 }
 
-int kvs_array_get(kvs_array_t *inst, char *key,const char* *value, unsigned int* value_length) {
+int kvs_array_get(kvs_array_t *inst, char *key, unsigned int key_length, const char* *value, unsigned int* value_length) {
 
 	// @return: <0 error; =0 find element; >0 element not exist
 
@@ -55,7 +55,7 @@ int kvs_array_get(kvs_array_t *inst, char *key,const char* *value, unsigned int*
 			continue;
 		}
 
-		if (strcmp(inst->table[i].key, key) == 0) {
+		if (key_length == inst->table[i].key_length && strncmp(inst->table[i].key, key, key_length) == 0) {
 			if(value != NULL)*value = inst->table[i].value;
 			if(value_length != NULL)*value_length = inst->table[i].value_length;
 			return 0;
@@ -76,7 +76,7 @@ int kvs_array_set(kvs_array_t *inst, char *key, unsigned int key_length, char *v
 	if (inst == NULL || key == NULL || value == NULL) return -1;
 	if (inst->total == KVS_ARRAY_SIZE) return -1;
 
-	int if_exist = kvs_array_get(inst, key, NULL, NULL);
+	int if_exist = kvs_array_get(inst, key, key_length, NULL, NULL);
 	if(if_exist == 0)return 1;
 
 	char *kcopy = kvs_malloc(key_length + 1);
@@ -122,14 +122,14 @@ int kvs_array_set(kvs_array_t *inst, char *key, unsigned int key_length, char *v
  * @return < 0, error;  =0,  success; >0, no exist
  */
 
-int kvs_array_del(kvs_array_t *inst, char *key) {
+int kvs_array_del(kvs_array_t *inst, char *key, unsigned int key_length) {
 
 	if (inst == NULL || key == NULL) return -1;
 
 	int i = 0;
 	for (i = 0;i < inst->total;i ++) {
 
-		if (strcmp(inst->table[i].key, key) == 0) {
+		if (key_length == inst->table[i].key_length && strncmp(inst->table[i].key, key, key_length) == 0) {
 
 			kvs_free(inst->table[i].key);
 			inst->table[i].key = NULL;
@@ -152,7 +152,7 @@ int kvs_array_del(kvs_array_t *inst, char *key) {
  * @return : < 0, error; =0, success; >0, no exist 
  */
 
-int kvs_array_mod(kvs_array_t *inst, char *key, char *value, unsigned int value_length) {
+int kvs_array_mod(kvs_array_t *inst, char *key, unsigned int key_length, char *value, unsigned int value_length) {
 
 	if (inst == NULL || key == NULL || value == NULL) return -1;
 // error: > 1024
@@ -168,7 +168,7 @@ int kvs_array_mod(kvs_array_t *inst, char *key, char *value, unsigned int value_
 			continue;
 		}
 
-		if (strcmp(inst->table[i].key, key) == 0) {
+		if (key_length == inst->table[i].key_length && strncmp(inst->table[i].key, key, key_length) == 0) {
 
 			kvs_free(inst->table[i].value);
 
@@ -192,11 +192,11 @@ int kvs_array_mod(kvs_array_t *inst, char *key, char *value, unsigned int value_
 /*
  * @return 0: exist, 1: no exist
  */
-int kvs_array_exist(kvs_array_t *inst, char *key) {
+int kvs_array_exist(kvs_array_t *inst, char *key, unsigned int key_length) {
 
 	if (!inst || !key) return -1;
 
-	int is_exist = kvs_array_get(inst, key, NULL, NULL);
+	int is_exist = kvs_array_get(inst, key, key_length, NULL, NULL);
 	if(is_exist == 0)return 1;
 	else if(is_exist > 0)return 0;
 	else return is_exist;
@@ -215,20 +215,20 @@ static int set(char *key, unsigned int key_length, char* value, unsigned int val
 	return kvs_array_set(&global_array, key, key_length, value, value_length);
 }
 
-static int get(char *key,const char* *value, unsigned int* value_length){
-	return kvs_array_get(&global_array, key, value, value_length);
+static int get(char *key, unsigned int key_length, const char* *value, unsigned int* value_length){
+	return kvs_array_get(&global_array, key, key_length, value, value_length);
 }
 
-static int mod(char *key, char* value, unsigned int value_length){
-	return kvs_array_mod(&global_array, key, value, value_length);
+static int mod(char *key, unsigned int key_length, char* value, unsigned int value_length){
+	return kvs_array_mod(&global_array, key, key_length, value, value_length);
 }
 
-static int del(char *key){
-	return kvs_array_del(&global_array, key);
+static int del(char *key, unsigned int key_length){
+	return kvs_array_del(&global_array, key, key_length);
 }
 
-static int exist(char *key){
-	return kvs_array_exist(&global_array, key);
+static int exist(char *key, unsigned int key_length){
+	return kvs_array_exist(&global_array, key, key_length);
 }
 
 /*

@@ -137,7 +137,7 @@ int kvs_hash_set(kvs_hash_t *hash, char *key, unsigned int key_length, char *val
 }
 
 
-int kvs_hash_get(kvs_hash_t *hash, char *key,const char* *value, unsigned int *value_length) {
+int kvs_hash_get(kvs_hash_t *hash, char *key, unsigned int key_length, const char* *value, unsigned int *value_length) {
 
 	// @return: <0 error; =0 element exist; >0 element not exist
 	if(value != NULL) *value = NULL;
@@ -150,7 +150,7 @@ int kvs_hash_get(kvs_hash_t *hash, char *key,const char* *value, unsigned int *v
 
 	while (node != NULL) {
 
-		if (strcmp(node->key, key) == 0) {
+		if (key_length == node->key_length && strncmp(node->key, key, key_length) == 0) {
 			if(value != NULL)*value = node->value;
 			if(value_length != NULL)*value_length = node->value_length;
 			return 0;
@@ -164,7 +164,7 @@ int kvs_hash_get(kvs_hash_t *hash, char *key,const char* *value, unsigned int *v
 }
 
 
-int kvs_hash_mod(kvs_hash_t *hash, char *key, char *value, unsigned int value_length) {
+int kvs_hash_mod(kvs_hash_t *hash, char *key, unsigned int key_length, char *value, unsigned int value_length) {
 
 	if (!hash || !key) return -1;
 
@@ -174,7 +174,7 @@ int kvs_hash_mod(kvs_hash_t *hash, char *key, char *value, unsigned int value_le
 
 	while (node != NULL) {
 
-		if (strcmp(node->key, key) == 0) {
+		if (key_length == node->key_length && strncmp(node->key, key, key_length) == 0) {
 			break;
 		}
 
@@ -202,7 +202,7 @@ int kvs_hash_pair_count(kvs_hash_t *hash) {
 	return hash->count;
 }
 
-int kvs_hash_del(kvs_hash_t *hash, char *key) {
+int kvs_hash_del(kvs_hash_t *hash, char *key, unsigned int key_length) {
 	if (!hash || !key) return -2;
 
 	int idx = _hash(key, MAX_TABLE_SIZE);
@@ -210,7 +210,7 @@ int kvs_hash_del(kvs_hash_t *hash, char *key) {
 	hashnode_t *head = hash->nodes[idx];
 	if (head == NULL) return 1; // noexist
 	// head node
-	if (strcmp(head->key, key) == 0) {
+	if (key_length == head->key_length && strncmp(head->key, key, key_length) == 0) {
 		hashnode_t *tmp = head->next;
 		hash->nodes[idx] = tmp;
 		
@@ -222,7 +222,7 @@ int kvs_hash_del(kvs_hash_t *hash, char *key) {
 
 	hashnode_t *cur = head;
 	while (cur->next != NULL) {
-		if (strcmp(cur->next->key, key) == 0) break; // search node
+		if (key_length == cur->next->key_length && strncmp(cur->next->key, key, key_length) == 0) break; // search node
 		
 		cur = cur->next;
 	}
@@ -246,10 +246,10 @@ int kvs_hash_del(kvs_hash_t *hash, char *key) {
 }
 
 
-int kvs_hash_exist(kvs_hash_t *hash, char *key) {
+int kvs_hash_exist(kvs_hash_t *hash, char *key, unsigned int key_length) {
 
 	if(hash == NULL || key == NULL) return -1;
-	int is_exist = kvs_hash_get(hash, key, NULL, NULL);
+	int is_exist = kvs_hash_get(hash, key, key_length, NULL, NULL);
 	if (!is_exist) return 1;
 	else if(is_exist > 0)return 0;
 	else return is_exist;
@@ -269,20 +269,20 @@ static int set(char *key, unsigned int key_length, char *value, unsigned int val
 	return kvs_hash_set(&global_hash, key, key_length, value, value_length);
 }
 
-static int get(char *key,const char** value, unsigned int* value_length){
-	return kvs_hash_get(&global_hash, key, value, value_length);
+static int get(char *key, unsigned int key_length, const char** value, unsigned int* value_length){
+	return kvs_hash_get(&global_hash, key, key_length, value, value_length);
 }
 
-static int mod(char *key, char *value, unsigned int value_length){
-	return kvs_hash_mod(&global_hash, key, value, value_length);
+static int mod(char *key,unsigned int key_length, char *value, unsigned int value_length){
+	return kvs_hash_mod(&global_hash, key, key_length, value, value_length);
 }
 
-static int del(char *key){
-	return kvs_hash_del(&global_hash, key);
+static int del(char *key, unsigned int key_length){
+	return kvs_hash_del(&global_hash, key, key_length);
 }
 
-static int exist(char *key){
-	return kvs_hash_exist(&global_hash, key);
+static int exist(char *key, unsigned int key_length){
+	return kvs_hash_exist(&global_hash, key, key_length);
 }
 
 
