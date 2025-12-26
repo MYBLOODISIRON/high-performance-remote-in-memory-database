@@ -19,7 +19,7 @@ typedef struct kvs_request_s{
 }kvs_request_t;
 
 int kvs_msg_request_init                (kvs_request_t *msg);
-int kvs_msg_request_destroy             (kvs_request_t *msg);
+int kvs_msg_request_destory             (kvs_request_t *msg);
 int kvs_msg_request_parser_statements   (kvs_request_t *msg, unsigned int n_statements, char *statements);
 int kvs_msg_request_set_meta            (kvs_request_t *msg, unsigned int msg_body_length, unsigned int n_statements);
 kvs_statement_t* kvs_msg_get_statements (unsigned int count);
@@ -45,7 +45,7 @@ int kvs_msg_response_attach_resps       (kvs_responses_t* responses, kvs_respons
 int kvs_msg_responses_construct         (kvs_responses_t* responses, char *responses_buffer, unsigned int buffer_length);
 kvs_response_t* kvs_msg_get_response    (unsigned int count);
 int kvs_msg_response_set_meta           (kvs_responses_t *resps, unsigned int msg_body_length, unsigned int n_resps);
-int kvs_responses_parser_resps          (kvs_responses_t *resps, unsigned int n_resps, char *msg);
+int kvs_msg_responses_parser_resps      (kvs_responses_t *resps, unsigned int n_resps, char *msg);
 
 
 #endif

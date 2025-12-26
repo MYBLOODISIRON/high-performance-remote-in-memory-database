@@ -65,7 +65,7 @@ int kvs_msg_request_init(kvs_request_t *msg){
     return 0;
 }
 
-int kvs_msg_request_destroy(kvs_request_t *msg){
+int kvs_msg_request_destory(kvs_request_t *msg){
     if(msg == NULL) return -1;
     if(msg->statements == NULL){
         msg->msg_body_length = msg->msg_total_length = msg->n_statements = 0;
@@ -182,6 +182,7 @@ int kvs_msg_calculate_req_len(kvs_statement_t* statements, unsigned int n_statem
             len += (4 + statements[i].value_length);
         }
     }
+    *msg_total_length = len;
     return 0;
 }
 
@@ -289,7 +290,7 @@ int kvs_msg_response_set_meta(kvs_responses_t *resps, unsigned int msg_body_leng
 }
 
 
-int kvs_responses_parser_resps(kvs_responses_t* resps, unsigned int n_resps, char *msg){
+int kvs_msg_responses_parser_resps(kvs_responses_t* resps, unsigned int n_resps, char *msg){
     if(resps == NULL || msg == NULL || n_resps == 0)return -1;
     char *position = msg;
     resps->n_resps = n_resps;
@@ -297,7 +298,7 @@ int kvs_responses_parser_resps(kvs_responses_t* resps, unsigned int n_resps, cha
     if(response != NULL){
         resps->resps = response;
         for(int i = 0; i < n_resps; i++){
-            response[i].resp_len = *((unsigned int*)position);
+            response[i].resp_len = ntohl(*((unsigned int*)position));
             position += 4;
             response[i].resp = position;
             position += response[i].resp_len;

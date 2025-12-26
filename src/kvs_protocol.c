@@ -147,7 +147,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             }
         break;
         case KVS_PROT_CMD_GET:
-            exec_status = kvs_engine_array.get(stat->key, response, resp_len);
+            exec_status = kvs_engine_array.get(stat->key, stat->key_length, response, resp_len);
             if(exec_status == 0){
 
             }
@@ -161,7 +161,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             }
         break;
         case KVS_PROT_CMD_DEL:
-            exec_status = kvs_engine_array.del(stat->key);
+            exec_status = kvs_engine_array.del(stat->key, stat->key_length);
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
@@ -176,7 +176,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             }
         break;
         case KVS_PROT_CMD_MOD:
-            exec_status = kvs_engine_array.mod(stat->key, stat->value, stat->value_length);
+            exec_status = kvs_engine_array.mod(stat->key, stat->key_length, stat->value, stat->value_length);
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
@@ -191,12 +191,12 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             }
         break;
         case KVS_PROT_CMD_EXIST:
-            exec_status = kvs_engine_array.exist(stat->key);
-            if(exec_status == 0){
+            exec_status = kvs_engine_array.exist(stat->key, stat->key_length);
+            if(exec_status > 0){
                 *resp_len = KVS_PROT_RESPLEN_EXIST;
                 *response = KVS_PROT_RESP_EXIST;
             }
-            else if(exec_status >0){
+            else if(exec_status  == 0){
                 *resp_len = KVS_PROT_RESPLEN_NOTEXIST;
                 *response = KVS_PROT_RESP_NOTEXIST;
             }
@@ -226,7 +226,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             }
         break;
         case KVS_PROT_CMD_HGET:
-            exec_status = kvs_engine_hash.get(stat->key, response, resp_len);
+            exec_status = kvs_engine_hash.get(stat->key, stat->key_length, response, resp_len);
             if(exec_status == 0){
 
             }
@@ -240,7 +240,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             }
         break;
         case KVS_PROT_CMD_HDEL:
-            exec_status = kvs_engine_hash.del(stat->key);
+            exec_status = kvs_engine_hash.del(stat->key, stat->key_length);
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
@@ -255,7 +255,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             }
         break;
         case KVS_PROT_CMD_HMOD:
-            exec_status = kvs_engine_hash.mod(stat->key, stat->value, stat->value_length);
+            exec_status = kvs_engine_hash.mod(stat->key, stat->key_length, stat->value, stat->value_length);
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
@@ -270,12 +270,12 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             }
         break;
         case KVS_PROT_CMD_HEXIST:
-            exec_status = kvs_engine_hash.exist(stat->key);
-            if(exec_status == 0){
+            exec_status = kvs_engine_hash.exist(stat->key, stat->key_length);
+            if(exec_status > 0){
                 *resp_len = KVS_PROT_RESPLEN_EXIST;
                 *response = KVS_PROT_RESP_EXIST;
             }
-            else if(exec_status >0){
+            else if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_NOTEXIST;
                 *response = KVS_PROT_RESP_NOTEXIST;
             }
@@ -305,7 +305,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             }
         break;
         case KVS_PROT_CMD_RGET:
-            exec_status = kvs_engine_rbtree.get(stat->key, response, resp_len);
+            exec_status = kvs_engine_rbtree.get(stat->key, stat->key_length, response, resp_len);
             if(exec_status == 0){
 
             }
@@ -319,7 +319,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             }
         break;
         case KVS_PROT_CMD_RDEL:
-            exec_status = kvs_engine_rbtree.del(stat->key);
+            exec_status = kvs_engine_rbtree.del(stat->key, stat->key_length);
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
@@ -334,7 +334,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             }
         break;
         case KVS_PROT_CMD_RMOD:
-            exec_status = kvs_engine_rbtree.mod(stat->key, stat->value, stat->value_length);
+            exec_status = kvs_engine_rbtree.mod(stat->key, stat->key_length, stat->value, stat->value_length);
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
@@ -349,12 +349,12 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             }
         break;
         case KVS_PROT_CMD_REXIST:
-            exec_status = kvs_engine_rbtree.exist(stat->key);
-            if(exec_status == 0){
+            exec_status = kvs_engine_rbtree.exist(stat->key, stat->key_length);
+            if(exec_status > 0){
                 *resp_len = KVS_PROT_RESPLEN_EXIST;
                 *response = KVS_PROT_RESP_EXIST;
             }
-            else if(exec_status >0){
+            else if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_NOTEXIST;
                 *response = KVS_PROT_RESP_NOTEXIST;
             }
@@ -392,10 +392,10 @@ int kvs_protocol_exec_stat_for_log(kvs_statement_t *stat){
             exec_status = kvs_engine_array.set(stat->key, stat->key_length, stat->value, stat->value_length);
         break;
         case KVS_PROT_CMD_DEL:
-            exec_status = kvs_engine_array.del(stat->key);
+            exec_status = kvs_engine_array.del(stat->key, stat->key_length);
         break;
         case KVS_PROT_CMD_MOD:
-            exec_status = kvs_engine_array.mod(stat->key, stat->value, stat->value_length);
+            exec_status = kvs_engine_array.mod(stat->key, stat->key_length, stat->value, stat->value_length);
         break;
 
         #endif
@@ -406,10 +406,10 @@ int kvs_protocol_exec_stat_for_log(kvs_statement_t *stat){
             exec_status = kvs_engine_hash.set(stat->key, stat->key_length, stat->value, stat->value_length);
         break;
         case KVS_PROT_CMD_HDEL:
-            exec_status = kvs_engine_hash.del(stat->key);
+            exec_status = kvs_engine_hash.del(stat->key, stat->key_length);
         break;
         case KVS_PROT_CMD_HMOD:
-            exec_status = kvs_engine_hash.mod(stat->key, stat->value, stat->value_length);
+            exec_status = kvs_engine_hash.mod(stat->key, stat->key_length, stat->value, stat->value_length);
         break;
 
         #endif
@@ -420,10 +420,10 @@ int kvs_protocol_exec_stat_for_log(kvs_statement_t *stat){
             exec_status = kvs_engine_rbtree.set(stat->key, stat->key_length, stat->value, stat->value_length);
         break;
         case KVS_PROT_CMD_RDEL:
-            exec_status = kvs_engine_rbtree.del(stat->key);
+            exec_status = kvs_engine_rbtree.del(stat->key, stat->key_length);
         break;
         case KVS_PROT_CMD_RMOD:
-            exec_status = kvs_engine_rbtree.mod(stat->key, stat->value, stat->value_length);
+            exec_status = kvs_engine_rbtree.mod(stat->key, stat->key_length, stat->value, stat->value_length);
         break;
 
         #endif
@@ -452,7 +452,7 @@ int kvs_protocol_process_request(kvs_connection_t *conn){
     for(int stat_index = 0; stat_index < n_statements; stat_index ++){
         kvs_protocol_exec_stat(&msg.statements[stat_index], &resp[stat_index].resp_len, &resp[stat_index].resp);
     }
-    kvs_msg_request_destroy(&msg);
+    kvs_msg_request_destory(&msg);
 
     kvs_responses_t resps;
     kvs_msg_responses_init(&resps);
