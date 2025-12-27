@@ -18,17 +18,16 @@ kvs_hash_t global_hash;
 
 //Connection 
 // 'C' + 'o' + 'n'
-static int _hash(char *key, int size) {
+static int _hash(char *key, unsigned int key_length, int size) {
 
 	if (!key) return -1;
 
 	int sum = 0;
 	int i = 0;
-
-	while (key[i] != 0) {
+	for(i = 0; i < key_length; i++){
 		sum += key[i];
-		i ++;
 	}
+
 
 	int ret = sum % size;
 	if(ret < 0)ret += size;
@@ -116,7 +115,7 @@ int kvs_hash_set(kvs_hash_t *hash, char *key, unsigned int key_length, char *val
 
 	if (!hash || !key || !value) return -1;
 
-	int idx = _hash(key, MAX_TABLE_SIZE);
+	int idx = _hash(key, key_length, MAX_TABLE_SIZE);
 	hashnode_t *node = hash->nodes[idx];
 #if 1
 	while (node != NULL) {
@@ -144,7 +143,7 @@ int kvs_hash_get(kvs_hash_t *hash, char *key, unsigned int key_length, const cha
 	if(value_length != NULL) *value_length = 0;
 	if (!hash || !key) return -1;
 
-	int idx = _hash(key, MAX_TABLE_SIZE);
+	int idx = _hash(key, key_length, MAX_TABLE_SIZE);
 
 	hashnode_t *node = hash->nodes[idx];
 
@@ -168,7 +167,7 @@ int kvs_hash_mod(kvs_hash_t *hash, char *key, unsigned int key_length, char *val
 
 	if (!hash || !key) return -1;
 
-	int idx = _hash(key, MAX_TABLE_SIZE);
+	int idx = _hash(key, key_length, MAX_TABLE_SIZE);
 
 	hashnode_t *node = hash->nodes[idx];
 
@@ -205,7 +204,7 @@ int kvs_hash_pair_count(kvs_hash_t *hash) {
 int kvs_hash_del(kvs_hash_t *hash, char *key, unsigned int key_length) {
 	if (!hash || !key) return -2;
 
-	int idx = _hash(key, MAX_TABLE_SIZE);
+	int idx = _hash(key, key_length, MAX_TABLE_SIZE);
 
 	hashnode_t *head = hash->nodes[idx];
 	if (head == NULL) return 1; // noexist
