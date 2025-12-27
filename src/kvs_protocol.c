@@ -435,6 +435,31 @@ int kvs_protocol_exec_stat_for_log(kvs_statement_t *stat){
     return exec_status;
 }
 
+int kvs_protocol_is_resp_should_cpy(kvs_response_t *resp){
+    // return: 0 is not; 1 is yes; <0 is error
+    if(resp == NULL)
+    return -1;
+    const char *resp_content = resp->resp;
+    if(resp_content != KVS_PROT_RESP_OK && resp_content != KVS_PROT_RESP_EXIST && resp_content != KVS_PROT_RESP_NOTEXIST && resp_content != KVS_PROT_RESP_ERROR){
+        return 1;
+    }
+    else{
+        return 0;
+    }
+}
+
+int kvs_protocol_is_resp_should_free(kvs_response_t *resp){
+    // return: 0 is not; 1 is yes; <0 is error
+    if(resp == NULL)
+    return -1;
+    const char *resp_content = resp->resp;
+    if(resp_content != KVS_PROT_RESP_OK && resp_content != KVS_PROT_RESP_EXIST && resp_content != KVS_PROT_RESP_NOTEXIST && resp_content != KVS_PROT_RESP_ERROR){
+        return 1;
+    }
+    else{
+        return 0;
+    }
+}
 
 int kvs_protocol_process_request(kvs_connection_t *conn){
     if(conn == NULL) return -1;
@@ -451,6 +476,13 @@ int kvs_protocol_process_request(kvs_connection_t *conn){
 
     for(int stat_index = 0; stat_index < n_statements; stat_index ++){
         kvs_protocol_exec_stat(&msg.statements[stat_index], &resp[stat_index].resp_len, &resp[stat_index].resp);
+
+        if(kvs_protocol_is_resp_should_cpy(resp + stat_index) == 1){
+            char *resp_cpy = (char*) kvs_malloc(resp[stat_index].resp_len + 1);
+            memcpy(resp_cpy, resp[stat_index].resp, resp[stat_index].resp_len);
+            resp[stat_index].resp = resp_cpy;
+        }
+
     }
     kvs_msg_request_destory(&msg);
 
@@ -463,6 +495,11 @@ int kvs_protocol_process_request(kvs_connection_t *conn){
     conn->send_msg_length = resps.msg_total_length;
     conn->send_buffer[resps.msg_total_length] = '\0';
 
+    for(int resp_index = 0; resp_index < resps.n_resps; resp_index ++){
+        if(kvs_protocol_is_resp_should_free(resp + resp_index) == 1){
+            kvs_free((void*)resp[resp_index].resp);
+        }
+    }
 
     kvs_msg_responses_destory(&resps);
     return 0;
