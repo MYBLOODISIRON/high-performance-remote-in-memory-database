@@ -428,7 +428,7 @@ int kvs_rbtree_del(kvs_rbtree_t *inst, char *key, unsigned int key_length) {
 	if (!inst || !key) return -1;
 
 	rbtree_node *node = rbtree_search(inst, key, key_length);
-	if (!node) return 1; // no exist
+	if (!node || node == inst->nil) return 1;
 	
 	rbtree_node *cur = rbtree_delete(inst, node);
 	kvs_free(cur);
