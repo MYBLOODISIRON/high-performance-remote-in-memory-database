@@ -392,11 +392,13 @@ int kvs_rbtree_set(kvs_rbtree_t *inst, char *key, unsigned int key_length, char 
 	if (!node->key) return -2;
  	memset(node->key, 0, key_length + 1);
 	strncpy(node->key, key, key_length);
+	node->key_length = key_length;
 	
 	node->value = kvs_malloc(value_length + 1);
 	if (!node->value) return -2;
 	memset(node->value, 0, value_length + 1);
 	strncpy(node->value, value, value_length);
+	node->value_length = value_length;
 
 	rbtree_insert(inst, node);
 
