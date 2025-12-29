@@ -1,5 +1,5 @@
 #ifndef __KVS_MSG_H__
-#define __KVS_MSG_H_
+#define __KVS_MSG_H__
 
 typedef struct kvs_statement_s{
     unsigned char   n_fileds;

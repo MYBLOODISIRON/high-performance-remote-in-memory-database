@@ -39,7 +39,6 @@ hashnode_t *_create_node(char *key, unsigned int key_length, char *value, unsign
 	hashnode_t *node = (hashnode_t*)kvs_malloc(sizeof(hashnode_t));
 	if (!node) return NULL;
 	
-#if ENABLE_KEY_POINTER
 	char *kcopy = kvs_malloc(key_length + 1);
 	if (kcopy == NULL) return NULL;
 	memset(kcopy, 0, key_length + 1);
@@ -60,10 +59,6 @@ hashnode_t *_create_node(char *key, unsigned int key_length, char *value, unsign
 	node->key_length = key_length;
 	node->value_length = value_length;
 
-#else
-	strncpy(node->key, key, MAX_KEY_LEN);
-	strncpy(node->value, value, MAX_VALUE_LEN);
-#endif
 	node->next = NULL;
 
 	return node;
