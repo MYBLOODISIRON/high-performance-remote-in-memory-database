@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "testlib.h"
 
 int test_fundmental(int serverfd){
@@ -19,5 +20,6 @@ int test_fundmental(int serverfd){
 int main(int argc, char *argv[]){
 	int serverfd = connect_to_server(ip, port);
 	test_fundmental(serverfd);
+	close(serverfd);
 	return 0;
 }

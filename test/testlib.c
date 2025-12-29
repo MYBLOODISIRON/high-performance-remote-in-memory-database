@@ -4,7 +4,8 @@
 #include <sys/socket.h>
 #include <arpa/inet.h>
 #include <unistd.h>
-#include "kvs_msg.h"
+#include <sys/time.h>
+#include "testlib.h"
 
 
 char *ip = "192.168.233.133";
@@ -12,6 +13,9 @@ unsigned short port = 9999;
 
 char send_buffer[4096];
 char recv_buffer[4096];
+
+#define TIME_SUB_US(tv1, tv2)  ((tv1.tv_sec - tv2.tv_sec) * 1000000 + (tv1.tv_usec - tv2.tv_usec))
+long time_used = 0;
 
 int connect_to_server(char *ip, unsigned short port){
     int serverfd = socket(AF_INET, SOCK_STREAM, 0);
@@ -52,6 +56,7 @@ int recv_response(int server_fd, kvs_responses_t* response){
 
     recv(server_fd, recv_buffer, msg_body_length, 0);
     unsigned int n_resp = ntohl(*((unsigned int*)recv_buffer));
+    recv_buffer[msg_body_length] = '\0';
     kvs_msg_response_set_meta(response, msg_body_length, n_resp);
     kvs_msg_responses_parser_resps(response, n_resp, recv_buffer + 4);
 
@@ -60,39 +65,79 @@ int recv_response(int server_fd, kvs_responses_t* response){
 
 int test(int server_fd, kvs_request_t *request, char* *expected_res, int n_res, char *test_name){
 
+    printf("\n-- TEST START: %s\n", test_name);
+    struct timeval start, end;
+    gettimeofday(&start, NULL);
     send_request(server_fd, request);
     kvs_responses_t resps;
     kvs_msg_responses_init(&resps);
     recv_response(server_fd, &resps);
+    gettimeofday(&end, NULL);
+    time_used += TIME_SUB_US(end, start);
 
     int error_flag = 0;
     for(int i = 0; i < n_res; i ++){
         kvs_response_t *resp = resps.resps + i;
         if(0 != strncmp(resp->resp, expected_res[i], resp->resp_len)){
-            printf("FAILED: request %d, response is not expected.\n", i);
-            printf("resp is: %s\n", resp->resp); 
+            if(request->statements[i].n_fileds == 3)printf("FAILED: response of \"%s %s %s\" is not expected.\n", request->statements[i].cmd, request->statements[i].key, request->statements[i].value);
+            else if(request->statements[i].n_fileds == 2)printf("FAILED: response of \"%s %s\" is not expected.\n", request->statements[i].cmd, request->statements[i].key);
+            else if(request->statements[i].n_fileds == 1)printf("FAILED: response of \"%s\" is not expected.\n", request->statements[i].cmd);
+            printf("response is \"%s\"\n", resp->resp);
+            printf("expected response is \"%s\"\n", expected_res[i]);
             error_flag = 1;
+        }
+        else{
+            printf("PASSED: %s\n", request->statements[i].cmd);
         }
     }
 
+    kvs_msg_responses_destory(&resps);
+    printf("-- TEST END: %s\n", test_name);
     if(error_flag == 0){
-        printf("PADDED: %s\n", test_name);
+        printf("PADDED: %s\n\n", test_name);
+        return 0;
     }
     else{
-        printf("FAILED: %s\n", test_name);
+        printf("FAILED: %s\n\n", test_name);
+        return -1;
     }
+}
 
+int test_noprint(int server_fd, kvs_request_t *request, char* *expected_res, int n_res, char *test_name){
+
+    struct timeval start, end;
+    gettimeofday(&start, NULL);
+    send_request(server_fd, request);
+    kvs_responses_t resps;
+    kvs_msg_responses_init(&resps);
+    recv_response(server_fd, &resps);
+    gettimeofday(&end, NULL);
+    time_used += TIME_SUB_US(end, start);
+
+    int error_flag = 0;
+    for(int i = 0; i < n_res; i ++){
+        kvs_response_t *resp = resps.resps + i;
+        if(0 != strncmp(resp->resp, expected_res[i], resp->resp_len)){
+            if(request->statements[i].n_fileds == 3)printf("FAILED: response of \"%s %s %s\" is not expected.\n", request->statements[i].cmd, request->statements[i].key, request->statements[i].value);
+            else if(request->statements[i].n_fileds == 2)printf("FAILED: response of \"%s %s\" is not expected.\n", request->statements[i].cmd, request->statements[i].key);
+            else if(request->statements[i].n_fileds == 1)printf("FAILED: response of \"%s\" is not expected.\n", request->statements[i].cmd);
+            printf("response is \"%s\"\n", resp->resp);
+            printf("expected response is \"%s\"\n", expected_res[i]);
+            error_flag = 1;
+        }
+    }
     kvs_msg_responses_destory(&resps);
-    return 0;
+    if(error_flag == 0)return 0;
+    else return -1;
 }
 
 
 int test_fundmental_array(int server_fd){
-    char *expected[9];
+    char *expected[13];
     kvs_request_t request;
     kvs_msg_request_init(&request);
 
-    kvs_statement_t *stat = kvs_msg_get_statements(9);
+    kvs_statement_t *stat = kvs_msg_get_statements(13);
 
     stat[0].n_fileds = 3;
     stat[0].cmd_length = 3;
@@ -175,20 +220,58 @@ int test_fundmental_array(int server_fd){
     stat[8].value = NULL;
     expected[8] = "NOT EXIST";
 
-    kvs_msg_request_attach_statements(&request, stat, 9);
+    stat[9].n_fileds = 2;
+    stat[9].cmd_length = 3;
+    stat[9].cmd = "DEL";
+    stat[9].key_length = 7;
+    stat[9].key = "Teacher";
+    stat[9].value_length = 0;
+    stat[9].value = NULL;
+    expected[9] = "NOT EXIST";
 
-    test(server_fd, &request, expected, 9, "test fundmental array");
+
+    stat[10].n_fileds = 3;
+    stat[10].cmd_length = 3;
+    stat[10].cmd = "SET",
+    stat[10].key_length = 7;
+    stat[10].key = "Teacher";
+    stat[10].value_length = 4;
+    stat[10].value = "King";
+    expected[10] = "OK";
+
+    stat[11].n_fileds = 3;
+    stat[11].cmd_length = 3;
+    stat[11].cmd = "SET",
+    stat[11].key_length = 7;
+    stat[11].key = "Teacher";
+    stat[11].value_length = 4;
+    stat[11].value = "King";
+    expected[11] = "EXIST";
+
+
+    stat[12].n_fileds = 2;
+    stat[12].cmd_length = 3;
+    stat[12].cmd = "DEL",
+    stat[12].key_length = 7;
+    stat[12].key = "Teacher";
+    stat[12].value_length = 0;
+    stat[12].value = NULL;
+    expected[12] = "OK";
+
+    kvs_msg_request_attach_statements(&request, stat, 13);
+
+    test(server_fd, &request, expected, 13, "test fundmental array");
     kvs_msg_request_destory(&request);
     return 0;
 }
 
 
 int test_fundmental_hash(int server_fd){
-    char *expected[9];
+    char *expected[13];
     kvs_request_t request;
     kvs_msg_request_init(&request);
 
-    kvs_statement_t *stat = kvs_msg_get_statements(9);
+    kvs_statement_t *stat = kvs_msg_get_statements(13);
 
     stat[0].n_fileds = 3;
     stat[0].cmd_length = 4;
@@ -271,20 +354,60 @@ int test_fundmental_hash(int server_fd){
     stat[8].value = NULL;
     expected[8] = "NOT EXIST";
 
-    kvs_msg_request_attach_statements(&request, stat, 9);
 
-    test(server_fd, &request, expected, 9, "test fundmental hash");
+    stat[9].n_fileds = 2;
+    stat[9].cmd_length = 4;
+    stat[9].cmd = "HDEL";
+    stat[9].key_length = 7;
+    stat[9].key = "Teacher";
+    stat[9].value_length = 0;
+    stat[9].value = NULL;
+    expected[9] = "NOT EXIST";
+
+
+    stat[10].n_fileds = 3;
+    stat[10].cmd_length = 4;
+    stat[10].cmd = "HSET",
+    stat[10].key_length = 7;
+    stat[10].key = "Teacher";
+    stat[10].value_length = 4;
+    stat[10].value = "King";
+    expected[10] = "OK";
+
+    stat[11].n_fileds = 3;
+    stat[11].cmd_length = 4;
+    stat[11].cmd = "HSET",
+    stat[11].key_length = 7;
+    stat[11].key = "Teacher";
+    stat[11].value_length = 4;
+    stat[11].value = "King";
+    expected[11] = "EXIST";
+
+
+    stat[12].n_fileds = 2;
+    stat[12].cmd_length = 4;
+    stat[12].cmd = "HDEL",
+    stat[12].key_length = 7;
+    stat[12].key = "Teacher";
+    stat[12].value_length = 0;
+    stat[12].value = NULL;
+    expected[12] = "OK";
+
+
+    kvs_msg_request_attach_statements(&request, stat, 13);
+
+    test(server_fd, &request, expected, 13, "test fundmental hash");
     kvs_msg_request_destory(&request);
     return 0;
 }
 
 
 int test_fundmental_rbtree(int server_fd){
-    char *expected[9];
+    char *expected[13];
     kvs_request_t request;
     kvs_msg_request_init(&request);
 
-    kvs_statement_t *stat = kvs_msg_get_statements(9);
+    kvs_statement_t *stat = kvs_msg_get_statements(13);
 
     stat[0].n_fileds = 3;
     stat[0].cmd_length = 4;
@@ -367,9 +490,51 @@ int test_fundmental_rbtree(int server_fd){
     stat[8].value = NULL;
     expected[8] = "NOT EXIST";
 
-    kvs_msg_request_attach_statements(&request, stat, 9);
 
-    test(server_fd, &request, expected, 9, "test fundmental rbtree");
+
+    stat[9].n_fileds = 2;
+    stat[9].cmd_length = 4;
+    stat[9].cmd = "RDEL";
+    stat[9].key_length = 7;
+    stat[9].key = "Teacher";
+    stat[9].value_length = 0;
+    stat[9].value = NULL;
+    expected[9] = "NOT EXIST";
+
+
+    stat[10].n_fileds = 3;
+    stat[10].cmd_length = 4;
+    stat[10].cmd = "RSET",
+    stat[10].key_length = 7;
+    stat[10].key = "Teacher";
+    stat[10].value_length = 4;
+    stat[10].value = "King";
+    expected[10] = "OK";
+
+    stat[11].n_fileds = 3;
+    stat[11].cmd_length = 4;
+    stat[11].cmd = "RSET",
+    stat[11].key_length = 7;
+    stat[11].key = "Teacher";
+    stat[11].value_length = 4;
+    stat[11].value = "King";
+    expected[11] = "EXIST";
+
+
+    stat[12].n_fileds = 2;
+    stat[12].cmd_length = 4;
+    stat[12].cmd = "RDEL",
+    stat[12].key_length = 7;
+    stat[12].key = "Teacher";
+    stat[12].value_length = 0;
+    stat[12].value = NULL;
+    expected[12] = "OK";
+
+
+
+    kvs_msg_request_attach_statements(&request, stat, 13);
+
+    test(server_fd, &request, expected, 13, "test fundmental rbtree");
     kvs_msg_request_destory(&request);
     return 0;
 }
