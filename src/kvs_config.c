@@ -2,13 +2,17 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <time.h>
+#include <sys/stat.h>
 #include "kvs_config.h"
 
 kvs_config_t global_config;
 
 const char *kvs_config_key[]={
     "HOST PORT",
-    "ENABLE LOG"
+    "DATA PATH",
+    "ENABLE LOG",
+    "LOG PATH",
     "ENABLE PEER",
     "IS MASTER",
     "MASTER IP",
@@ -19,7 +23,9 @@ enum kvs_config_key{
     KVS_CONFIG_KEY_START = 0,
 
     KVS_CONFIG_KEY_HOST_PORT = KVS_CONFIG_KEY_START,
+    KVS_CONFIG_KEY_DATA_PATH,
     KVS_CONFIG_KEY_ENABLE_LOG,
+    KVS_CONFIG_KEY_LOG_PATH,
     KVS_CONFIG_KEY_ENABLE_PEER,
     KVS_CONFIG_KEY_IS_MASTER,
     KVS_CONFIG_KEY_MASTER_IP,
@@ -73,6 +79,12 @@ int kvs_config_doing(enum kvs_config_key key, char *value){
         break;
         case KVS_CONFIG_KEY_MASTER_PORT:
             global_config.master_port = atoi(value);
+        break;
+        case KVS_CONFIG_KEY_DATA_PATH:
+            strcpy(global_config.data_path, value);
+        break;
+        case KVS_CONFIG_KEY_LOG_PATH:
+            strcpy(global_config.log_path, value);
         break;
         default:
             return -3;
@@ -145,6 +157,11 @@ int kvs_config_load_config(char *path){
     }
     FILE* config = fopen(path, "r");
     if(config != NULL){
+        strcpy(global_config.config_file_path, path);
+        int config_fd = fileno(config);
+        struct stat config_stat;
+        fstat(config_fd, &config_stat);
+        global_config.mtime = config_stat.st_mtime;
         char line_buffer[128];
         fgets(line_buffer, 128, config);
         while(feof(config) == 0){
@@ -160,7 +177,14 @@ int kvs_config_load_config(char *path){
     return -2;
 }
 
-
+int kvs_config_reload_config(){
+    struct stat config_stat;
+    stat(global_config.config_file_path, &config_stat);
+    if(global_config.mtime < config_stat.st_mtime){
+        kvs_config_load_config(global_config.config_file_path);
+    }
+    return 0;
+}
 
 
 // int main(int argc, char *argv[]){
