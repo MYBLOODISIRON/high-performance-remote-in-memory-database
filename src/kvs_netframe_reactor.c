@@ -104,7 +104,12 @@ int kvs_reactor_action_recv(int connfd){
 		msg_len = ntohl(msg_len);
 		kvs_connection_t *conn = kvs_get_connection(connfd);
 		kvs_connection_set_rbuffer(conn, msg_len + 1);
-		recv(connfd, conn->recv_buffer, msg_len, 0);
+		
+		int recvd_len = 0;
+		while(recvd_len < msg_len){
+			recvd_len += recv(connfd, conn->recv_buffer, msg_len, 0);
+		}
+		
 		conn->recv_buffer[msg_len] = '\0';
 		conn->recv_msg_length = msg_len;
 		kvs_protocol_process_request(conn);
