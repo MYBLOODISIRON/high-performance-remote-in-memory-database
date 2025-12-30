@@ -83,11 +83,13 @@ int kvs_array_set(kvs_array_t *inst, char *key, unsigned int key_length, char *v
 	if (kcopy == NULL) return -2;
 	memset(kcopy, 0, key_length + 1);
 	strncpy(kcopy, key, key_length);
+	kcopy[key_length] = '\0';
 
 	char *kvalue = kvs_malloc(value_length + 1);
 	if (kvalue == NULL) return -2;
 	memset(kvalue, 0, value_length + 1);
 	strncpy(kvalue, value, value_length);
+	kvalue[value_length] = '\0';
 
 	int i = 0;
 	for (i = 0;i < inst->total;i ++) {
@@ -176,6 +178,7 @@ int kvs_array_mod(kvs_array_t *inst, char *key, unsigned int key_length, char *v
 			if (kvalue == NULL) return -2;
 			memset(kvalue, 0, value_length + 1);
 			strncpy(kvalue, value, value_length);
+			kvalue[value_length] = '\0';
 
 			inst->table[i].value = kvalue;
 			inst->table[i].value_length = value_length;

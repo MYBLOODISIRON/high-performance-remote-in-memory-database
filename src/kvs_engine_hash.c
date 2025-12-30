@@ -43,6 +43,7 @@ hashnode_t *_create_node(char *key, unsigned int key_length, char *value, unsign
 	if (kcopy == NULL) return NULL;
 	memset(kcopy, 0, key_length + 1);
 	strncpy(kcopy, key, key_length);
+	kcopy[key_length] = '\0';
 
 	node->key = kcopy;
 
@@ -53,6 +54,7 @@ hashnode_t *_create_node(char *key, unsigned int key_length, char *value, unsign
 	}
 	memset(kvalue, 0, value_length + 1);
 	strncpy(kvalue, value, value_length);
+	kvalue[value_length] = '\0';
 
 	node->value = kvalue;
 	
@@ -186,6 +188,7 @@ int kvs_hash_mod(kvs_hash_t *hash, char *key, unsigned int key_length, char *val
 	if (kvalue == NULL) return -2;
 	memset(kvalue, 0, value_length + 1);
 	strncpy(kvalue, value, value_length);
+	kvalue[value_length] = '\0';
 
 	node->value = kvalue;
 	node->value_length = value_length;

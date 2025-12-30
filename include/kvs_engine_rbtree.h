@@ -27,7 +27,7 @@ typedef struct _rbtree_node {
 	struct _rbtree_node *left;
 	struct _rbtree_node *parent;
 	KEY_TYPE key;
-	void *value;
+	char*value;
 
 	unsigned int key_length, value_length;
 } rbtree_node;

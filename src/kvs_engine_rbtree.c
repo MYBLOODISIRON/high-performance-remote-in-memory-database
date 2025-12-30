@@ -280,10 +280,17 @@ rbtree_node *rbtree_delete(rbtree *T, rbtree_node *z) {
 		void *tmp = z->key;
 		z->key = y->key;
 		y->key = tmp;
+		unsigned int tmp_length;
+		tmp_length = z->key_length;
+		z->key_length = y->key_length;
+		y->key_length = tmp_length;
 
 		tmp = z->value;
 		z->value= y->value;
 		y->value = tmp;
+		tmp_length = z->value_length;
+		z->value_length = y->value_length;
+		y->value_length = tmp_length;
 
 #else
 		z->key = y->key;
@@ -298,34 +305,32 @@ rbtree_node *rbtree_delete(rbtree *T, rbtree_node *z) {
 	return y;
 }
 
-rbtree_node *rbtree_search(rbtree *T, KEY_TYPE key, unsigned int key_length) {
+rbtree_node *rbtree_search(rbtree *T, char *key, unsigned int key_length) {
+    rbtree_node *node = T->root;
 
-	rbtree_node *node = T->root;
-	while (node != T->nil) {
-#if ENABLE_KEY_CHAR
+    while (node != T->nil) {
+        // 1. 获取两个 key 的最小长度，防止比较时内存越界
+        unsigned int min_len = (key_length < node->key_length) ? key_length : node->key_length;
+        
+        // 2. 使用 memcmp，不仅安全，而且支持二进制 Key（不依赖 \0）
+        int res = memcmp(key, node->key, min_len);
 
-		if (strncmp(key, node->key, key_length) < 0) {
-			node = node->left;
-		} else if (strncmp(key, node->key, key_length) > 0) {
-			node = node->right;
-		} else {
-			if(key_length == node->key_length)
-				return node;
-			else
-				node = node->left;
-		}
-
-#else
-		if (key < node->key) {
-			node = node->left;
-		} else if (key > node->key) {
-			node = node->right;
-		} else {
-			return node;
-		}	
-#endif
-	}
-	return T->nil;
+        if (res < 0) {
+            node = node->left;
+        } else if (res > 0) {
+            node = node->right;
+        } else {
+            // 3. 进入到这里说明前缀完全一致，此时必须比较长度
+            if (key_length < node->key_length) {
+                node = node->left;   // 查找键更短，往左走
+            } else if (key_length > node->key_length) {
+                node = node->right;  // 查找键更长，往右走
+            } else {
+                return node;         // 只有内容一致且长度完全相等，才是我们要找的 Key
+            }
+        }
+    }
+    return T->nil; // 没找到
 }
 
 
@@ -385,19 +390,21 @@ int kvs_rbtree_set(kvs_rbtree_t *inst, char *key, unsigned int key_length, char 
 
 	if (!inst || !key || !value) return -1;
 	rbtree_node *node = rbtree_search(inst, key, key_length);
-	if(node != inst->nil)return 1;
+	if(node != inst->nil && node != NULL)return 1;
 	node = (rbtree_node*)kvs_malloc(sizeof(rbtree_node));
 		
 	node->key = kvs_malloc(key_length + 1);
 	if (!node->key) return -2;
  	memset(node->key, 0, key_length + 1);
 	strncpy(node->key, key, key_length);
+	node->key[key_length] = '\0';
 	node->key_length = key_length;
 	
 	node->value = kvs_malloc(value_length + 1);
 	if (!node->value) return -2;
 	memset(node->value, 0, value_length + 1);
 	strncpy(node->value, value, value_length);
+	node->value[value_length] = '\0';
 	node->value_length = value_length;
 
 	rbtree_insert(inst, node);
@@ -451,6 +458,7 @@ int kvs_rbtree_mod(kvs_rbtree_t *inst, char *key, unsigned int key_length, char 
 	
 	memset(node->value, 0, value_length + 1);
 	strncpy(node->value, value, value_length);
+	node->value[value_length] = '\0';
 
 	return 0;
 
