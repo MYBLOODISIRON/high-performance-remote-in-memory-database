@@ -77,6 +77,9 @@ int test(int server_fd, kvs_request_t *request, char* *expected_res, int n_res, 
 
     int error_flag = 0;
     for(int i = 0; i < n_res; i ++){
+            if(request->statements[i].n_fileds == 3)printf("\"%s %s %s\".\n", request->statements[i].cmd, request->statements[i].key, request->statements[i].value);
+            else if(request->statements[i].n_fileds == 2)printf("\"%s %s\"\n", request->statements[i].cmd, request->statements[i].key);
+            else if(request->statements[i].n_fileds == 1)printf(" \"%s\"\n", request->statements[i].cmd);
         kvs_response_t *resp = resps.resps + i;
         if(0 != strncmp(resp->resp, expected_res[i], resp->resp_len)){
             if(request->statements[i].n_fileds == 3)printf("FAILED: response of \"%s %s %s\" is not expected.\n", request->statements[i].cmd, request->statements[i].key, request->statements[i].value);
