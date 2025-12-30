@@ -12,7 +12,7 @@ typedef struct kvs_config_s{
     unsigned short          master_port;
     char                    data_path           [128];
     char                    log_path            [128];
-    const char              config_file_path    [128];
+    char              config_file_path    [128];
     time_t                  mtime;
 }kvs_config_t;
 

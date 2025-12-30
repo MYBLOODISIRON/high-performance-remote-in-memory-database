@@ -3,7 +3,11 @@
 #include <stdlib.h>
 #include <pthread.h>
 #include <unistd.h>
+#include <sys/stat.h>
+#include <sys/types.h>
 
+#include "kvs_persis.h"
+#include "kvs_config.h"
 #include "kvs_engine_hash.h"
 #include "memory_pool.h"
 
@@ -282,6 +286,50 @@ static int exist(char *key, unsigned int key_length){
 	return kvs_hash_exist(&global_hash, key, key_length);
 }
 
+static int hash_traverse_save(FILE* file){
+	if(file == NULL) return -1;
+	hashnode_t** bucket = global_hash.nodes;
+	for(int i = 0; i < MAX_TABLE_SIZE; i ++){
+		hashnode_t *node = *(bucket + i);
+		while(node != NULL){
+			char *key = node->key;
+			char *value = node->value;
+			unsigned int key_length = node->key_length;
+			unsigned int value_length = node->value_length;
+			if(key == NULL || value ==NULL)continue;
+			kvs_persis_save_kv(file, key, key_length, value, value_length);
+			node = node->next;
+		}
+	}
+	return 0;
+}
+
+static int save(){
+	if(global_config.data_path[0] != '\0'){
+		char file_path_name[128];
+		mkdir(global_config.data_path, 0755);
+		sprintf(file_path_name, "%s%s", global_config.data_path, KVS_ENGINE_HASH_DATA_FILE_NAME);
+		kvs_persis_save(file_path_name, hash_traverse_save);
+		return 0;
+	}
+	else{
+		kvs_persis_save(KVS_ENGINE_HASH_DATA_FILE_NAME, hash_traverse_save);
+		return 0;
+	}
+}
+
+static int load(){
+	if(global_config.data_path[0] != '\0'){
+		char file_path_name[128];
+		sprintf(file_path_name, "%s%s", global_config.data_path, KVS_ENGINE_HASH_DATA_FILE_NAME);
+		kvs_persis_load(file_path_name, set);
+		return 0;
+	}
+	else{
+		kvs_persis_load(KVS_ENGINE_HASH_DATA_FILE_NAME, set);
+		return 0;
+	}
+}
 
 /*
 extern int save_kv_to_file(char *key, char *value, FILE* file);
@@ -377,5 +425,7 @@ kvs_engine_t kvs_engine_hash = {
 	.mod = mod,
 	.del = del,
 	.exist = exist,
+	.save = save,
+	.load = load,
 };
 #endif

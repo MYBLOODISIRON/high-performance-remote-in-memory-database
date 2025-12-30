@@ -152,6 +152,7 @@ int kvs_config_line_parser(char *line){
 }
 
 int kvs_config_load_config(char *path){
+    memset(&global_config, 0, sizeof(global_config));
     if(path == NULL){
         return -1;
     }
@@ -163,14 +164,11 @@ int kvs_config_load_config(char *path){
         fstat(config_fd, &config_stat);
         global_config.mtime = config_stat.st_mtime;
         char line_buffer[128];
-        fgets(line_buffer, 128, config);
-        while(feof(config) == 0){
+        while(fgets(line_buffer, 128, config)){
             if(*line_buffer == '\n'){
-                fgets(line_buffer, 128, config);
                 continue;
             }
             kvs_config_line_parser(line_buffer);
-            fgets(line_buffer, 128, config);
         }
         fclose(config);
     }

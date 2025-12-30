@@ -1,7 +1,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
 
+#include "kvs_config.h"
+#include "kvs_persis.h"
 #include "kvs_engine_rbtree.h"
 #include "memory_pool.h"
 #if ENABLE_RBTREE
@@ -504,6 +508,52 @@ static int exist(char *key, unsigned int key_length){
 	return kvs_rbtree_exist(&global_rbtree, key, key_length);
 }
 
+static int __rbtree_traverse_save(FILE *file, rbtree *T, rbtree_node *node){
+	if(node != T->nil){
+		char *key = node->key;
+		char *value = node->value;
+		unsigned int key_length = node->key_length;
+		unsigned int value_length = node->value_length;
+		kvs_persis_save_kv(file, key, key_length, value, value_length);
+	}
+	else return 0;
+	__rbtree_traverse_save(file, T, node->left);
+	__rbtree_traverse_save(file, T, node->right);
+	return 0;
+}
+
+static int rbtree_traverse_save(FILE* file){
+	if(file == NULL) return -1;
+	return __rbtree_traverse_save(file, &global_rbtree, global_rbtree.root);
+}
+
+
+static int save(){
+	if(global_config.data_path[0] != '\0'){
+		char file_path_name[128];
+		mkdir(global_config.data_path, 0755);
+		sprintf(file_path_name, "%s%s", global_config.data_path, KVS_ENGINE_RBTREE_DATA_FILE_NAME);
+		kvs_persis_save(file_path_name, rbtree_traverse_save);
+		return 0;
+	}
+	else{
+		kvs_persis_save(KVS_ENGINE_RBTREE_DATA_FILE_NAME, rbtree_traverse_save);
+		return 0;
+	}
+}
+
+static int load(){
+	if(global_config.data_path[0] != '\0'){
+		char file_path_name[128];
+		sprintf(file_path_name, "%s%s", global_config.data_path, KVS_ENGINE_RBTREE_DATA_FILE_NAME);
+		kvs_persis_load(file_path_name, set);
+		return 0;
+	}
+	else{
+		kvs_persis_load(KVS_ENGINE_RBTREE_DATA_FILE_NAME, set);
+		return 0;
+	}
+}
 
 /*
 extern int save_kv_to_file(char *key, char *value, FILE* file);
@@ -599,6 +649,8 @@ kvs_engine_t kvs_engine_rbtree = {
 	.mod = mod,
 	.del = del,
 	.exist = exist,
+	.save = save,
+	.load = load,
 };
 
 #endif

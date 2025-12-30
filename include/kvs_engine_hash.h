@@ -4,7 +4,7 @@
 #include "kvs_engine.h"
 #if ENABLE_HASH
 
-#define KVS_ENGINE_HASH_DATA_PATH 	"engine-hash.data"
+#define KVS_ENGINE_HASH_DATA_FILE_NAME 	"engine-hash.data"
 #define KVS_ENGINE_HASH_LOG_PATH	"engine-hash.log"
 
 

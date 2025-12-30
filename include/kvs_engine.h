@@ -20,8 +20,8 @@ typedef struct kvs_engine_s{
 	int			(*mod)				(char*, unsigned int, char*, unsigned int);
 	int			(*del)				(char*, unsigned int);
 	int			(*exist)			(char*, unsigned int);
-	int (*save) (char*);
-	int (*load_from_file) (char*);
+	int 		(*save) 			(void);
+	int 		(*load)				(void);
 	int (*log) (char*, char*, char*,char*);
 	int (*recovery) (char*);
 }kvs_engine_t;

@@ -12,6 +12,7 @@ int main(int argc, char *argv[]) {
 
 	kvs_mp_init();
 	kvs_engine_init();
+	kvs_engine_load_from_file();
 
 #if (NETWORK_SELECT == NETWORK_REACTOR)
 	kvs_netframe_reactor_start(global_config.host_port);

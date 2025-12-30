@@ -64,38 +64,34 @@ int kvs_engine_destory(void){
 }
 
 
-/*
-int kvs_engine_load_from_file(void){
+
+int kvs_engine_load_from_file(){
 	#if ENABLE_ARRAY
-		kvs_engine_array.load_from_file(KVS_ENGINE_ARRAY_DATA_PATH);
+		kvs_engine_array.load();
 	#endif
 	#if ENABLE_HASH
-		kvs_engine_hash.load_from_file(KVS_ENGINE_HASH_DATA_PATH);
+		kvs_engine_hash.load();
 	#endif
 	#if ENABLE_RBTREE
-		kvs_engine_rbtree.load_from_file(KVS_ENGINE_RBTREE_DATA_PATH);
+		kvs_engine_rbtree.load();
 	#endif
 	return 0;
 }
 
-extern int clean_log(char*path);
+
 int kvs_engine_save_data(void){
 	#if ENABLE_ARRAY
-		kvs_engine_array.save(KVS_ENGINE_ARRAY_DATA_PATH);
-		clean_log(KVS_ENGINE_ARRAY_LOG_PATH);
+		kvs_engine_array.save();
 	#endif 
 	#if ENABLE_HASH
-		kvs_engine_hash.save(KVS_ENGINE_HASH_DATA_PATH);
-		clean_log(KVS_ENGINE_HASH_LOG_PATH);
+		kvs_engine_hash.save();
 	#endif
 	#if ENABLE_RBTREE
-		kvs_engine_rbtree.save(KVS_ENGINE_RBTREE_DATA_PATH);
-		clean_log(KVS_ENGINE_RBTREE_LOG_PATH);
+		kvs_engine_rbtree.save();
 	#endif
 	return 0;
 }
 
-*/
 
 
 int kvs_engine_recovery(){

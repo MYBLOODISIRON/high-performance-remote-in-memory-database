@@ -12,6 +12,7 @@
 #include "kvs_netframe_reactor.h"
 #include "kvs_connection.h"
 #include "kvs_protocol.h"
+#include "kvs_config.h"
 
 int epoll_fd;
 reactor_action_t reactor_action[KVS_MAX_CONNECTION];
@@ -177,6 +178,7 @@ int kvs_netframe_reactor_start(unsigned short port){
 	int connfd = 0;
 	reactor_action_t * action;
 	while(1){
+		kvs_config_reload_config();
 		nready = epoll_wait(epoll_fd, events, 1024, -1);
 		for(index = 0; index < nready; index ++){
 			connfd = events[index].data.fd;

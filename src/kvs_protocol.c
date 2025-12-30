@@ -368,6 +368,9 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
 
 
         case KVS_PROT_CMD_SAVE:
+            kvs_engine_save_data();
+            *resp_len = KVS_PROT_RESPLEN_OK;
+            *response = KVS_PROT_RESP_OK;
         break;
 
         default:

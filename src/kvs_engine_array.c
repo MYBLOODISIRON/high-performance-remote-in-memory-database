@@ -3,8 +3,14 @@
 #include <string.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+
+
 #include "kvs_engine_array.h"
 #include "memory_pool.h"
+#include "kvs_persis.h"
+#include "kvs_config.h"
 // singleton
 #if ENABLE_ARRAY
 
@@ -234,63 +240,46 @@ static int exist(char *key, unsigned int key_length){
 	return kvs_array_exist(&global_array, key, key_length);
 }
 
+static int array_traverse_save(FILE* file){
+	if(file == NULL) return -1;
+	kvs_array_item_t *array_item;
+	for(int i = 0; i < global_array.total; i ++){
+		array_item = global_array.table + i;
+		if(array_item->key == NULL)continue;
+		kvs_persis_save_kv(file, array_item->key, array_item->key_length, array_item->value, array_item->value_length);
+	}
+	return 0;
+}
+
+static int save(){
+	if(global_config.data_path[0] != '\0'){
+		char file_path_name[128];
+		mkdir(global_config.data_path, 0755);
+		sprintf(file_path_name, "%s%s", global_config.data_path, KVS_ENGINE_ARRAY_DATA_FILE_NAME);
+		kvs_persis_save(file_path_name, array_traverse_save);
+		return 0;
+	}
+	else{
+		kvs_persis_save(KVS_ENGINE_ARRAY_DATA_FILE_NAME, array_traverse_save);
+		return 0;
+	}
+}
+
+static int load(){
+	if(global_config.data_path[0] != '\0'){
+		char data_path_name[128];
+		sprintf(data_path_name, "%s%s", global_config.data_path, KVS_ENGINE_ARRAY_DATA_FILE_NAME);
+		printf("%s",data_path_name);
+		kvs_persis_load(data_path_name, set);
+		return 0;
+	}
+	else{
+		kvs_persis_load(KVS_ENGINE_ARRAY_DATA_FILE_NAME, set);
+		return 0;
+	}
+}
 /*
 
-int save_kv_to_file(char *key, char*value, FILE*file){
-	if(key == NULL || value == NULL || file == NULL){
-		return -1;
-	}
-	int key_length = strlen(key);
-	int value_length = strlen(value);
-	int kv_length = key_length + value_length + 2;
-	fwrite(&kv_length, 4, 1, file);
-	fprintf(file, "%s %s\n", key, value);
-	return 0;
-}
-
-static int save(char *path){
-	if(path == NULL)
-		path = "./data";
-	FILE *file = fopen(path, "wb");
-	if(file == NULL){
-		printf("save failed.\n");
-		return -1;
-	}
-	kvs_array_item_t *pair = NULL;
-	for(int i = 0; i < global_array.total; i++){
-		pair = global_array.table + i;
-		if(pair->key == NULL) continue;
-
-		save_kv_to_file(pair->key, pair->value, file);
-	}
-	fclose(file);
-	return 0;
-}
-
-
-static int load_from_file(char *path){
-	if(path == NULL) path = "./data";
-	FILE* file = fopen(path, "rb");
-	if(file == NULL){
-		return -1;
-	}
-
-	int kv_length = 0;
-	fread(&kv_length, 4, 1, file);
-	while(0 == feof(file)){
-		char *buffer = kvs_malloc(kv_length);
-		fread(buffer, kv_length, 1, file);
-		buffer[kv_length - 1] = '\0';
-		char *key = strtok(buffer, " ");
-		char *value = buffer + strlen(key) + 1;
-		set(key, 0, value, 0);
-		kvs_free(buffer);
-		fread(&kv_length, 4, 1, file);
-	}
-
-	fclose(file);
-	return 0;
-}
 
 int cmd_log(char *path, char *cmd, char *key, char *value){
 	if(cmd == NULL || key == NULL){
@@ -389,5 +378,7 @@ kvs_engine_t kvs_engine_array = {
 	.mod = mod,
 	.del = del,
 	.exist = exist,
+	.save = save,
+	.load = load,
 };
 #endif
