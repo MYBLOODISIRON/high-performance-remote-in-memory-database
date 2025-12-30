@@ -253,7 +253,7 @@ static int array_traverse_save(FILE* file){
 
 static int save(){
 	if(global_config.data_path[0] != '\0'){
-		char file_path_name[128];
+		char file_path_name[256];
 		mkdir(global_config.data_path, 0755);
 		sprintf(file_path_name, "%s%s", global_config.data_path, KVS_ENGINE_ARRAY_DATA_FILE_NAME);
 		kvs_persis_save(file_path_name, array_traverse_save);
@@ -267,7 +267,7 @@ static int save(){
 
 static int load(){
 	if(global_config.data_path[0] != '\0'){
-		char data_path_name[128];
+		char data_path_name[256];
 		sprintf(data_path_name, "%s%s", global_config.data_path, KVS_ENGINE_ARRAY_DATA_FILE_NAME);
 		printf("%s",data_path_name);
 		kvs_persis_load(data_path_name, set);
