@@ -5,6 +5,7 @@
 #include "memory_pool.h"
 #include "kvs_network_frame.h"
 #include "kvs_config.h"
+#include "kvs_log.h"
 
 int main(int argc, char *argv[]) {
 	kvs_config_load_config(argv[1]);
@@ -13,6 +14,7 @@ int main(int argc, char *argv[]) {
 	kvs_mp_init();
 	kvs_engine_init();
 	kvs_engine_load_from_file();
+	kvs_log_recovery();
 
 #if (NETWORK_SELECT == NETWORK_REACTOR)
 	kvs_netframe_reactor_start(global_config.host_port);

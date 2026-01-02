@@ -8,6 +8,7 @@
 #include "kvs_engine.h"
 #include "kvs_connection.h"
 #include "memory_pool.h"
+#include "kvs_log.h"
 
 const char* kvs_protocol_command[] = {
     "SET",  "GET",  "DEL",  "MOD",  "EXIST",
@@ -136,6 +137,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
+                kvs_log_record(stat);
             }
             else if(exec_status > 0){
                 *resp_len = KVS_PROT_RESPLEN_EXIST;
@@ -165,6 +167,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
+                kvs_log_record(stat);
             }
             else if(exec_status > 0){
                 *resp_len = KVS_PROT_RESPLEN_NOTEXIST;
@@ -180,6 +183,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
+                kvs_log_record(stat);
             }
             else if(exec_status > 0){
                 *resp_len = KVS_PROT_RESPLEN_NOTEXIST;
@@ -215,6 +219,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
+                kvs_log_record(stat);
             }
             else if(exec_status > 0){
                 *resp_len = KVS_PROT_RESPLEN_EXIST;
@@ -244,6 +249,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
+                kvs_log_record(stat);
             }
             else if(exec_status > 0){
                 *resp_len = KVS_PROT_RESPLEN_NOTEXIST;
@@ -259,6 +265,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
+                kvs_log_record(stat);
             }
             else if(exec_status > 0){
                 *resp_len = KVS_PROT_RESPLEN_NOTEXIST;
@@ -294,6 +301,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
+                kvs_log_record(stat);
             }
             else if(exec_status > 0){
                 *resp_len = KVS_PROT_RESPLEN_EXIST;
@@ -323,6 +331,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
+                kvs_log_record(stat);
             }
             else if(exec_status > 0){
                 *resp_len = KVS_PROT_RESPLEN_NOTEXIST;
@@ -338,6 +347,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
             if(exec_status == 0){
                 *resp_len = KVS_PROT_RESPLEN_OK;
                 *response = KVS_PROT_RESP_OK;
+                kvs_log_record(stat);
             }
             else if(exec_status > 0){
                 *resp_len = KVS_PROT_RESPLEN_NOTEXIST;
@@ -376,7 +386,7 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
         default:
             return -2;
     }
-
+    kvs_log_complete();
     return exec_status;
 }
 
