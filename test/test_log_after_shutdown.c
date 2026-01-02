@@ -8,28 +8,58 @@
 int main(int argc, char *argv[]){
     int serverfd = connect_to_server(ip, port);
 
+    int loop_count = 1000;
 
-    printf("[array]:\n");
-    test(serverfd, "GET NAME", "WAW\r\n", "[array]:get");
-    test(serverfd, "GET GENDER", "MAN\r\n", "[array]:get");
-    test(serverfd, "GET HEIGHT", "180\r\n", "[array]:get");
-    test(serverfd, "GET WEIGHT", "50KG\r\n", "[array]:get");
-    printf("\n");
+    kvs_request_t request;
+    kvs_statement_t *stat;
+    char key_buffer[256];
+    char value_buffer[256];
+    char *expected_resp;
+    for(int i = 0; i < loop_count; i ++){
+        kvs_msg_request_init(&request);
 
-    printf("[hash]:\n");
-    test(serverfd, "HGET NAME", "WAW\r\n", "[hash]:get");
-    test(serverfd, "HGET GENDER", "MAN\r\n", "[hash]:get");
-    test(serverfd, "HGET HEIGHT", "180\r\n", "[hash]:get");
-    test(serverfd, "HGET WEIGHT", "50KG\r\n", "[hash]:get");
-    printf("\n");
+        stat = kvs_msg_get_statements(1);
+        stat->n_fileds = 2;
+        stat->cmd_length = 3;
+        stat->cmd = "GET";
+        stat->key_length = sprintf(key_buffer, "KEY%d", i);
+        stat->key = key_buffer;
+        sprintf(value_buffer, "VALUE%d", i);
+        kvs_msg_request_attach_statements(&request, stat, 1);
+        expected_resp = value_buffer;
+        test(serverfd, &request, &expected_resp, 1, "GET");
+        kvs_msg_request_destory(&request);
+    }
+    for(int i = 0; i < loop_count; i ++){
+        kvs_msg_request_init(&request);
 
-    printf("[rbtree]:\n");
-    test(serverfd, "RGET NAME", "WAW\r\n", "[rbtree]:get");
-    test(serverfd, "RGET GENDER", "MAN\r\n", "[rbtree]:get");
-    test(serverfd, "RGET HEIGHT", "180\r\n", "[rbtree]:get");
-    test(serverfd, "RGET WEIGHT", "50KG\r\n", "[rbtree]:get");
-    printf("\n");
+        stat = kvs_msg_get_statements(1);
+        stat->n_fileds = 2;
+        stat->cmd_length = 4;
+        stat->cmd = "HGET";
+        stat->key_length = sprintf(key_buffer, "KEY%d", i);
+        stat->key = key_buffer;
+        sprintf(value_buffer, "VALUE%d", i);
+        kvs_msg_request_attach_statements(&request, stat, 1);
+        expected_resp = value_buffer;
+        test(serverfd, &request, &expected_resp, 1, "HGET");
+        kvs_msg_request_destory(&request);
+    }
+    for(int i = 0; i < loop_count; i ++){
+        kvs_msg_request_init(&request);
 
+        stat = kvs_msg_get_statements(1);
+        stat->n_fileds = 2;
+        stat->cmd_length = 4;
+        stat->cmd = "RGET";
+        stat->key_length = sprintf(key_buffer, "KEY%d", i);
+        stat->key = key_buffer;
+        sprintf(value_buffer, "VALUE%d", i);
+        kvs_msg_request_attach_statements(&request, stat, 1);
+        expected_resp = value_buffer;
+        test(serverfd, &request, &expected_resp, 1, "RGET");
+        kvs_msg_request_destory(&request);
+    }
     close(serverfd);
     return 0;
 }

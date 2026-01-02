@@ -9,6 +9,7 @@
 #define KVS_ENGINE_RBTREE 	1
 #define KVS_ENGINE_HASH 	2
 
+#define KVS_ENGINE_LOG_FILE_NAME "kvs.log"
 #define KVS_ENGINE_STATUS_RECOVERING_MASK 0b0000000000000001
 
 typedef struct kvs_engine_s{
@@ -22,8 +23,6 @@ typedef struct kvs_engine_s{
 	int			(*exist)			(char*, unsigned int);
 	int 		(*save) 			(void);
 	int 		(*load)				(void);
-	int (*log) (char*, char*, char*,char*);
-	int (*recovery) (char*);
 }kvs_engine_t;
 
 extern kvs_engine_t *kvs_engine;
@@ -33,7 +32,6 @@ extern int kvs_engine_init(void);
 extern int kvs_engine_destory(void);
 extern int kvs_engine_load_from_file(void);
 extern int kvs_engine_save_data(void);
-extern int kvs_engine_recovery(void);
 
 #include "kvs_engine_array.h"
 #include "kvs_engine_hash.h"

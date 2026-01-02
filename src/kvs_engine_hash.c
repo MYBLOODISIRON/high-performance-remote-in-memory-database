@@ -53,7 +53,7 @@ hashnode_t *_create_node(char *key, unsigned int key_length, char *value, unsign
 
 	char *kvalue = kvs_malloc(value_length + 1);
 	if (kvalue == NULL) { 
-		kvs_free(kvalue);
+		kvs_free(kcopy);
 		return NULL;
 	}
 	memset(kvalue, 0, value_length + 1);
@@ -78,6 +78,7 @@ int kvs_hash_init(kvs_hash_t *hash) {
 
 	hash->nodes = (hashnode_t**)kvs_malloc(sizeof(hashnode_t*) * MAX_TABLE_SIZE);
 	if (!hash->nodes) return -1;
+	memset(hash->nodes, 0, sizeof(hashnode_t*) * MAX_TABLE_SIZE);
 
 	hash->max_slots = MAX_TABLE_SIZE;
 	hash->count = 0; 
@@ -120,7 +121,7 @@ int kvs_hash_set(kvs_hash_t *hash, char *key, unsigned int key_length, char *val
 	hashnode_t *node = hash->nodes[idx];
 #if 1
 	while (node != NULL) {
-		if (strcmp(node->key, key) == 0) { // exist
+		if (key_length == node->key_length && strncmp(node->key, key, key_length) == 0) { // exist
 			return 1;
 		}
 		node = node->next;

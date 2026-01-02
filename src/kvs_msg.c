@@ -239,7 +239,7 @@ int kvs_msg_response_attach_resps(kvs_responses_t* responses, kvs_response_t* re
     if(responses == NULL || resp == NULL || n_resps == 0) return -1;
     responses->n_resps = n_resps;
     responses->resps = resp;
-    kvs_msg_calculate_resp_len(resp, n_resps, (unsigned int*)responses);
+    kvs_msg_calculate_resp_len(resp, n_resps, &responses->msg_total_length);
     responses->msg_body_length = responses->msg_total_length - 4;
     return 0;
 }
@@ -272,7 +272,7 @@ int kvs_msg_responses_construct(kvs_responses_t *responses, char *responses_buff
 }
 
 kvs_response_t* kvs_msg_get_response(unsigned int count){
-    return (kvs_response_t*)kvs_malloc(count * sizeof(kvs_responses_t));
+    return (kvs_response_t*)kvs_malloc(count * sizeof(kvs_response_t));
 }
 
 

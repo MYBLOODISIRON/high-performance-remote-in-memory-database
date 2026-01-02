@@ -6,7 +6,6 @@
 
 
 #define KVS_ENGINE_ARRAY_DATA_FILE_NAME 	"engine-array.data"
-#define KVS_ENGINE_ARRAY_LOG_PATH 	"engine-array.log"
 #define KVS_ARRAY_SIZE		1048576
 
 extern kvs_engine_t kvs_engine_array;

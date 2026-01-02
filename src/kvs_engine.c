@@ -93,19 +93,3 @@ int kvs_engine_save_data(void){
 }
 
 
-
-int kvs_engine_recovery(){
-	#if ENABLE_ARRAY
-		select_kvs_engine(KVS_ENGINE_ARRAY);
-		kvs_engine_array.recovery(KVS_ENGINE_ARRAY_LOG_PATH);
-	#endif
-	#if ENABLE_HASH
-		select_kvs_engine(KVS_ENGINE_HASH);
-		kvs_engine_hash.recovery(KVS_ENGINE_HASH_LOG_PATH);
-	#endif
-	#if ENABLE_RBTREE
-		select_kvs_engine(KVS_ENGINE_RBTREE);
-		kvs_engine_rbtree.recovery(KVS_ENGINE_RBTREE_LOG_PATH);
-	#endif
-	return 0;
-}
