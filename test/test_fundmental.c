@@ -5,15 +5,9 @@
 #include "testlib.h"
 
 int test_fundmental(int serverfd){
-	printf("[array]:\n");
     test_fundmental_array(serverfd);
-	printf("\n");
-	printf("[hash]:\n");
     test_fundmental_hash(serverfd);
-	printf("\n");
-	printf("[rbtree]:\n");
     test_fundmental_rbtree(serverfd);
-	printf("\n");
     return 0;
 }
 
