@@ -207,7 +207,7 @@ int kvs_log_recovery(){
 
 int kvs_log_record(kvs_statement_t *stat){
     if(global_config.log_path[0] != '\0'){
-        mkdir(global_config.log_path, 0755);
+        if(global_config.enable_log == 1)mkdir(global_config.log_path, 0755);
         char log_path [256];
         sprintf(log_path, "%s%s", global_config.log_path, KVS_ENGINE_LOG_FILE_NAME);
         return _kvs_log_record(log_path, stat);
