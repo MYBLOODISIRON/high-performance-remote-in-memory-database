@@ -3,7 +3,7 @@ all:test-fundmental test-insert-blog test-get-blog test-multi-statement test-log
 
 
 KVSTORE_SRC = ../src/kvs_msg.c ../src/memory_pool.c
-INCLUDE_FLAG = -I ../include
+INCLUDE_FLAG = -I ../include -ljemalloc
 
 
 test-fundmental:test_fundmental.c testlib.c $(KVSTORE_SRC)
