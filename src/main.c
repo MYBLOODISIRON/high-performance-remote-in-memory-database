@@ -6,6 +6,7 @@
 #include "kvs_network_frame.h"
 #include "kvs_config.h"
 #include "kvs_log.h"
+#include "kvs_persis.h"
 
 int main(int argc, char *argv[]) {
 	kvs_config_load_config(argv[1]);
@@ -13,7 +14,7 @@ int main(int argc, char *argv[]) {
 
 	kvs_mp_init();
 	kvs_engine_init();
-	kvs_engine_load_from_file();
+	kvs_persis_load();
 	kvs_log_recovery();
 
 #if (NETWORK_SELECT == NETWORK_REACTOR)

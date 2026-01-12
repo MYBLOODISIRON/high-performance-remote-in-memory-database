@@ -5,15 +5,19 @@
 #define ENABLE_RBTREE		1
 #define ENABLE_HASH			1
 
-#define KVS_ENGINE_ARRAY 	0
-#define KVS_ENGINE_RBTREE 	1
-#define KVS_ENGINE_HASH 	2
+enum kvs_engine{
+	KVS_ENGINE_START = 0,
+	KVS_ENGINE_ARRAY = KVS_ENGINE_START,
+	KVS_ENGINE_HASH,
+	KVS_ENGINE_RBTREE,
+	KVS_ENGINE_COUNT
+};
+
 
 #define KVS_ENGINE_LOG_FILE_NAME "kvs.log"
-#define KVS_ENGINE_STATUS_RECOVERING_MASK 0b0000000000000001
+#define KVS_ENGINE_DATA_FILE_NAME "kvs.data"
 
 typedef struct kvs_engine_s{
-	unsigned short status;
 	void		(*init_engine)		(void);
 	void		(*destory_engine)	(void);
 	int			(*set)				(char*, unsigned int, char*, unsigned int);
@@ -21,17 +25,12 @@ typedef struct kvs_engine_s{
 	int			(*mod)				(char*, unsigned int, char*, unsigned int);
 	int			(*del)				(char*, unsigned int);
 	int			(*exist)			(char*, unsigned int);
-	int 		(*save) 			(void);
-	int 		(*load)				(void);
 }kvs_engine_t;
 
-extern kvs_engine_t *kvs_engine;
 
 extern kvs_engine_t* select_kvs_engine(int engine);
 extern int kvs_engine_init(void);
 extern int kvs_engine_destory(void);
-extern int kvs_engine_load_from_file(void);
-extern int kvs_engine_save_data(void);
 
 #include "kvs_engine_array.h"
 #include "kvs_engine_hash.h"

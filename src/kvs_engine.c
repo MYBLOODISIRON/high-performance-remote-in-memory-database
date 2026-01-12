@@ -64,32 +64,3 @@ int kvs_engine_destory(void){
 }
 
 
-
-int kvs_engine_load_from_file(){
-	#if ENABLE_ARRAY
-		kvs_engine_array.load();
-	#endif
-	#if ENABLE_HASH
-		kvs_engine_hash.load();
-	#endif
-	#if ENABLE_RBTREE
-		kvs_engine_rbtree.load();
-	#endif
-	return 0;
-}
-
-
-int kvs_engine_save_data(void){
-	#if ENABLE_ARRAY
-		kvs_engine_array.save();
-	#endif 
-	#if ENABLE_HASH
-		kvs_engine_hash.save();
-	#endif
-	#if ENABLE_RBTREE
-		kvs_engine_rbtree.save();
-	#endif
-	return 0;
-}
-
-

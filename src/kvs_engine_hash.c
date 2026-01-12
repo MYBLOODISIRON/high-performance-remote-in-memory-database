@@ -10,6 +10,7 @@
 #include "kvs_config.h"
 #include "kvs_engine_hash.h"
 #include "memory_pool.h"
+#include "kvs_engine.h"
 
 #if ENABLE_HASH
 // Key, Value --> 
@@ -287,7 +288,7 @@ static int exist(char *key, unsigned int key_length){
 	return kvs_hash_exist(&global_hash, key, key_length);
 }
 
-static int hash_traverse_save(FILE* file){
+int hash_traverse_save(FILE* file){
 	if(file == NULL) return -1;
 	hashnode_t** bucket = global_hash.nodes;
 	for(int i = 0; i < MAX_TABLE_SIZE; i ++){
@@ -298,112 +299,18 @@ static int hash_traverse_save(FILE* file){
 			unsigned int key_length = node->key_length;
 			unsigned int value_length = node->value_length;
 			if(key == NULL || value ==NULL)continue;
-			kvs_persis_save_kv(file, key, key_length, value, value_length);
+			kvs_persis_save_pair(file, key, key_length, value, value_length, KVS_ENGINE_HASH);
 			node = node->next;
 		}
 	}
 	return 0;
 }
 
-static int save(){
-	if(global_config.data_path[0] != '\0'){
-		char file_path_name[256];
-		mkdir(global_config.data_path, 0755);
-		sprintf(file_path_name, "%s%s", global_config.data_path, KVS_ENGINE_HASH_DATA_FILE_NAME);
-		kvs_persis_save(file_path_name, hash_traverse_save);
-		return 0;
-	}
-	else{
-		kvs_persis_save(KVS_ENGINE_HASH_DATA_FILE_NAME, hash_traverse_save);
-		return 0;
-	}
+int hash_load_kv(char *key, unsigned int key_length, char *value, unsigned int value_length){
+	return set(key, key_length, value, value_length);
 }
 
-static int load(){
-	if(global_config.data_path[0] != '\0'){
-		char file_path_name[256];
-		sprintf(file_path_name, "%s%s", global_config.data_path, KVS_ENGINE_HASH_DATA_FILE_NAME);
-		kvs_persis_load(file_path_name, set);
-		return 0;
-	}
-	else{
-		kvs_persis_load(KVS_ENGINE_HASH_DATA_FILE_NAME, set);
-		return 0;
-	}
-}
-
-/*
-extern int save_kv_to_file(char *key, char *value, FILE* file);
-static int save(char *path){
-	if(path == NULL) path = "./data";
-	FILE *file = fopen(path, "w");
-	if(file == NULL){
-		printf("save failed.\n");
-		return -1;
-	}
-
-
-	hashnode_t* *bucket = global_hash.nodes;
-	for(int i = 0; i < MAX_TABLE_SIZE; i++){
-		hashnode_t* node = *(bucket+i);
-		while(node != NULL){
-			char *key = node->key;
-			char *value = node->value;
-			node = node->next;
-			if(key == NULL || value == NULL){
-				continue;
-			}
-			// fputs(key, file);
-			// fputs("::", file);
-			// fputs(value, file);
-			// fputs("\n", file);
-			save_kv_to_file(key,value, file);
-		}
-	}
-
-
-	fclose(file);
-	return 0;
-}
-
-
-static int load_from_file(char *path){
-	if(path == NULL) path = "./data";
-	FILE* file = fopen(path, "r");
-	if(file == NULL){
-		return -1;
-	}
-	// char buffer[LINE_MAX];
-	// while(NULL != fgets(buffer, LINE_MAX, file)){
-	// 	int length = strlen(buffer);
-	// 	buffer[length -1] = '\0';
-	// 	char *key = strtok(buffer, "::");
-	// 	char *value = strtok(NULL, "::");
-	// 	if(key == NULL || value == NULL) continue;
-	// 	set(key, value);
-	// }
-
-
-	int kv_length = 0;
-	fread(&kv_length, 4, 1, file);
-	while(0 == feof(file)){
-		char *buffer = kvs_malloc(kv_length);
-		fread(buffer, kv_length, 1, file);
-		buffer[kv_length - 1] = '\0';
-		char *key = strtok(buffer, " ");
-		char *value = buffer + strlen(key) + 1;
-		set(key, 0, value, 0);
-		kvs_free(buffer);
-		fread(&kv_length, 4, 1, file);
-	}
-	fclose(file);
-	return 0;
-}
-
-extern int cmd_log(char *path, char *cmd, char *key, char *value);
-extern int recovery(char *path);
 kvs_engine_t kvs_engine_hash = {
-	.status = 0,
 	.init_engine = init_engine,
 	.destory_engine = destory_engine,
 	.set = set,
@@ -411,22 +318,5 @@ kvs_engine_t kvs_engine_hash = {
 	.mod = mod,
 	.del = del,
 	.exist = exist,
-	.save = save,
-	.load_from_file = load_from_file,
-	.log = cmd_log,
-	.recovery = recovery,
-};
-*/
-kvs_engine_t kvs_engine_hash = {
-	.status = 0,
-	.init_engine = init_engine,
-	.destory_engine = destory_engine,
-	.set = set,
-	.get = get,
-	.mod = mod,
-	.del = del,
-	.exist = exist,
-	.save = save,
-	.load = load,
 };
 #endif

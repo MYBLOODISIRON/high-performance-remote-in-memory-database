@@ -11,6 +11,7 @@
 #include "memory_pool.h"
 #include "kvs_persis.h"
 #include "kvs_config.h"
+#include "kvs_engine.h"
 // singleton
 #if ENABLE_ARRAY
 
@@ -240,122 +241,22 @@ static int exist(char *key, unsigned int key_length){
 	return kvs_array_exist(&global_array, key, key_length);
 }
 
-static int array_traverse_save(FILE* file){
+int array_traverse_save(FILE* file){
 	if(file == NULL) return -1;
 	kvs_array_item_t *array_item;
 	for(int i = 0; i < global_array.total; i ++){
 		array_item = global_array.table + i;
 		if(array_item->key == NULL)continue;
-		kvs_persis_save_kv(file, array_item->key, array_item->key_length, array_item->value, array_item->value_length);
+		kvs_persis_save_pair(file, array_item->key, array_item->key_length, array_item->value, array_item->value_length, KVS_ENGINE_ARRAY);
 	}
 	return 0;
 }
 
-static int save(){
-	if(global_config.data_path[0] != '\0'){
-		char file_path_name[256];
-		mkdir(global_config.data_path, 0755);
-		sprintf(file_path_name, "%s%s", global_config.data_path, KVS_ENGINE_ARRAY_DATA_FILE_NAME);
-		kvs_persis_save(file_path_name, array_traverse_save);
-		return 0;
-	}
-	else{
-		kvs_persis_save(KVS_ENGINE_ARRAY_DATA_FILE_NAME, array_traverse_save);
-		return 0;
-	}
-}
-
-static int load(){
-	if(global_config.data_path[0] != '\0'){
-		char data_path_name[256];
-		sprintf(data_path_name, "%s%s", global_config.data_path, KVS_ENGINE_ARRAY_DATA_FILE_NAME);
-		printf("%s",data_path_name);
-		kvs_persis_load(data_path_name, set);
-		return 0;
-	}
-	else{
-		kvs_persis_load(KVS_ENGINE_ARRAY_DATA_FILE_NAME, set);
-		return 0;
-	}
-}
-/*
-
-
-int cmd_log(char *path, char *cmd, char *key, char *value){
-	if(cmd == NULL || key == NULL){
-		printf("invalid cmd or value.\n");
-		return -1;
-	}
-	if(value == NULL) value = "";
-	if(path == NULL) path = "./log";
-	
-	int logfd = open(path, O_RDWR | O_APPEND | O_CREAT, 0644);
-	if(logfd < 0){
-		return -1;
-	}
-
-	int cmd_length = strlen(cmd) + strlen(key) + strlen(value) + 4;
-	char *cmd_buffer = (char *)kvs_malloc(cmd_length);
-	sprintf(cmd_buffer, "%s %s %s\n", cmd, key, value);
-	write(logfd, &cmd_length, 4);
-	write(logfd, cmd_buffer, cmd_length);
-	kvs_free(cmd_buffer);
-
-	close(logfd);
-	return 0;
-}
-
-extern int kvs_split_token(char *msg, char *tokens[]);
-extern char* kvs_filter_protocol(char **tokens, int count, int *response_length, int fd);
-int recovery(char *path){
-	if(path == NULL) path = "./log";
-	kvs_engine->status |= KVS_ENGINE_STATUS_RECOVERING_MASK;
-	FILE *log = fopen(path, "rb");
-	if(log == NULL){
-		kvs_engine->status &= ~(KVS_ENGINE_STATUS_RECOVERING_MASK);
-		return -1;
-	}
-
-	char *response = NULL;
-	int response_length = 0;
-	int statement_length = 0;
-	int token_count = 0;
-	char *tokens[3];
-	fread(&statement_length, 4, 1, log);
-	while(0 == feof(log)){
-		char *statement_buffer = kvs_malloc(statement_length);
-		fread(statement_buffer, statement_length, 1, log);
-		statement_buffer[statement_length - 1] = '\0';
-		token_count = kvs_split_token(statement_buffer, tokens);
-		response = kvs_filter_protocol(tokens, token_count, &response_length, 0);
-		if(0 != strcmp(response, "OK")){
-			printf("recovery failed.\n");
-			goto free;
-		}
-		free:
-		kvs_free(statement_buffer);
-		fread(&statement_length, 4, 1, log);
-	}
-
-	fclose(log);
-	kvs_engine->status &= ~(KVS_ENGINE_STATUS_RECOVERING_MASK);
-	return 0;
-}
-
-int clean_log(char *path){
-
-	if(path == NULL) path = "./log";
-	int logfd = open(path, O_WRONLY | O_TRUNC | O_CREAT);
-	if(logfd < 0){
-		printf("clean log failed.\n");
-		return -1;
-	}
-	close(logfd);
-	return 0;
+int array_load_kv(char *key, unsigned int key_length, char *value, unsigned int value_length){
+	return set(key, key_length, value, value_length);
 }
 
 kvs_engine_t kvs_engine_array = {
-	.status = 0,
 	.init_engine = init_engine,
 	.destory_engine = destory_engine,
 	.set = set,
@@ -363,22 +264,5 @@ kvs_engine_t kvs_engine_array = {
 	.mod = mod,
 	.del = del,
 	.exist = exist,
-	.save = save,
-	.load_from_file = load_from_file,
-	.log = cmd_log,
-	.recovery = recovery,
-};
-*/
-kvs_engine_t kvs_engine_array = {
-	.status = 0,
-	.init_engine = init_engine,
-	.destory_engine = destory_engine,
-	.set = set,
-	.get = get,
-	.mod = mod,
-	.del = del,
-	.exist = exist,
-	.save = save,
-	.load = load,
 };
 #endif
