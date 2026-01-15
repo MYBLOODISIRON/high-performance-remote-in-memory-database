@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/stat.h>
+#include <sys/types.h>
 #include "kvs_persis.h"
 #include "memory_pool.h"
 #include "kvs_engine.h"
@@ -87,6 +89,8 @@ int kvs_persis_load_to_engine(enum kvs_engine engine, char *key, unsigned int ke
         case KVS_ENGINE_RBTREE:
             rbtree_load_kv(key, key_length, value, value_length);
         break;
+        default:
+            return -3;
     }
     return 0;
 }
