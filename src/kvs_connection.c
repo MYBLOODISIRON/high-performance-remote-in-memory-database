@@ -3,17 +3,21 @@
 #include <string.h>
 #include "kvs_connection.h"
 #include "memory_pool.h"
+#include "kvs_ring_buffer.h"
 
 kvs_connection_t * connections[KVS_MAX_CONNECTION];
 
 int kvs_connection_init(kvs_connection_t *connection){
 	if(connection == NULL) return -1;
 	connection->fd = -1;
-	connection->recv_buffer = connection->send_buffer = NULL;
-	connection->recv_msg_length = connection->send_msg_length = 0;
-	connection->recv_buffer_length = connection->send_buffer_length = 0;
-	connection->conn_status = KVS_CONNECTION_STATUS_WAIT;
-	connection->is_peer = 0;
+	connection->recv_buffer = NULL;
+	connection->send_buffer = NULL;
+	connection->recv_buffer_length = NULL;
+	connection->send_buffer_length = NULL;
+	connection->recv_msg_length = NULL;
+	connection->send_msg_length = NULL;
+	kvs_ring_buffer_init(&connection->recv_ring, 64);
+	kvs_ring_buffer_init(&connection->send_ring, 64);
 	return 0;
 }
 
@@ -21,6 +25,16 @@ int kvs_connection_destory(kvs_connection_t *connection){
 	if(connection == NULL)return -1;
 	if(connection->recv_buffer != NULL)kvs_free(connection->recv_buffer);
 	if(connection->send_buffer != NULL)kvs_free(connection->send_buffer);
+	connection->fd = -1;
+	connection->recv_buffer = NULL;
+	connection->send_buffer = NULL;
+	connection->recv_buffer_length = NULL;
+	connection->send_buffer_length = NULL;
+	connection->recv_msg_length = NULL;
+	connection->send_msg_length = NULL;
+	kvs_ring_buffer_destory(&connection->recv_ring);
+	kvs_ring_buffer_destory(&connection->send_ring);
+
 	return 0;
 }
 
@@ -93,4 +107,49 @@ int kvs_connection_set_sbuffer(kvs_connection_t *conn, size_t buffer_length){
 	}
 	conn -> send_msg_length = 0;
 	return 0;
+}
+
+int kvs_connection_append_data(kvs_connection_t *conn, char *data, unsigned int length, enum kvs_conn_buffer_tpye which_buffer){
+	if(conn == NULL)return -1;
+	kvs_ring_buffer_t *ring = NULL;
+	if(which_buffer == KVS_CONN_BUFFER_TYPE_RECV_RING){
+		ring = &conn->recv_ring;
+	}
+	else if(which_buffer == KVS_CONN_BUFFER_TYPE_SEND_RING){
+		ring = &conn->send_ring;
+	}
+	else{
+		return -2;
+	}
+	return kvs_ring_buffer_append(ring, data, length);
+}
+
+int kvs_connection_read_data(kvs_connection_t *conn, unsigned int length, char *read_buffer, enum kvs_conn_buffer_type which_buffer){
+	if(conn == NULL) return -1;
+	kvs_ring_buffer_t *ring = NULL;
+	if(which_buffer == KVS_CONN_BUFFER_TYPE_RECV_RING){
+		ring = &conn->recv_ring;
+	}
+	else if(which_buffer == KVS_CONN_BUFFER_TYPE_SEND_RING){
+		ring = &conn->send_ring;
+	}
+	else{
+		return -2;
+	}
+	return kvs_ring_buffer_read(ring, length, read_buffer);
+}
+
+int kvs_connection_ring_forward(kvs_connection_t *conn, unsigned int step, enum kvs_conn_buffer_type which_ring){
+	if(conn == NULL) return -1;
+	kvs_ring_buffer_t *ring = NULL;
+	if(which_ring == KVS_CONN_BUFFER_TYPE_RECV_RING){
+		ring = &conn->recv_ring;
+	}
+	else if(which_ring == KVS_CONN_BUFFER_TYPE_SEND_RING){
+		ring = &conn->send_ring;
+	}
+	else{
+		return -2;
+	}
+	return kvs_ring_buffer_forward(ring, step);
 }
