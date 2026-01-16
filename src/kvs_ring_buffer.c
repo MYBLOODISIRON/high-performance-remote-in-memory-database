@@ -110,6 +110,6 @@ int kvs_ring_buffer_forward(kvs_ring_buffer_t *ring, unsigned int step){
     unsigned int forward_step = step <= ring->used_length ? step : ring->used_length;
     ring->free_length += forward_step;
     ring->used_length -= forward_step;
-    ring->read_idx %= (ring->read_idx + forward_step);
+    ring->read_idx = (ring->read_idx + forward_step) % ring->buffer_length;
     return forward_step;
 }
