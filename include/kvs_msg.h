@@ -11,12 +11,6 @@ typedef struct kvs_statement_s{
     char            *value;
 }kvs_statement_t;
 
-typedef struct kvs_request_s{
-    unsigned int        msg_total_length;
-    unsigned int        msg_body_length;
-    unsigned int        n_statements;
-    kvs_statement_t     *statements;
-}kvs_request_t;
 
 int kvs_msg_request_init                (kvs_request_t *msg);
 int kvs_msg_request_destory             (kvs_request_t *msg);

@@ -6,9 +6,44 @@
 #include "kvs_msg.h"
 
 
-unsigned int kvs_msg_stat_assignment(kvs_statement_t* statement, char *stat_start){
+int kvs_statement_init(kvs_statement_t *stat){
+    if(stat == NULL) return -1;
+    stat->n_fileds = 0;
+    stat->cmd_length = 0;
+    stat->cmd = NULL;
+    stat->key_length = 0;
+    stat->key = NULL;
+    stat->value_length = 0;
+    stat->value = NULL;
+    return 0;
+}
+
+int kvs_statement_destory(kvs_statement_t* stat){
+    if(stat == NULL) return -1;
+    stat->n_fileds = 0;
+    stat->cmd_length = 0;
+    stat->cmd = NULL;
+    stat->key_length = 0;
+    stat->key = NULL;
+    stat->value_length = 0;
+    stat->value = NULL;
+    return 0;
+}
+
+
+int kvs_statement_parser(kvs_statement_t *stat, char *msg, unsigned int msg_len){
+    // return value: <0 error; >=0 parsered length of a statement;
+    if(stat == NULL || msg == NULL || msg_len < 0) return -1;
+    char *position = msg;
+
+    if(position[0] != '*') return 0;
+}
+
+
+
+unsigned int kvs_msg_stat_assignment(kvs_statement_t* statement, char *stat_start, unsigned int msg_len){
     // return the statement length when success; otherwise return 0;
-    if(statement == NULL || stat_start == NULL) return 0;
+    if(statement == NULL || stat_start == NULL || msg_len == 0) return 0;
     char *position = stat_start;
     unsigned int stat_length = 0;
     
