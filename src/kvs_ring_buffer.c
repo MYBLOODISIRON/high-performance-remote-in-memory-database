@@ -81,15 +81,9 @@ int kvs_ring_buffer_append(kvs_ring_buffer_t *ring, char *data, unsigned int len
 }
 
 
-int kvs_ring_buffer_read(kvs_ring_buffer_t *ring, int read_len, char *read_buffer){
-    if(ring == NULL || ring->buffer == NULL || read_buffer == NULL || (read_len <= 0 && read_len != -1)) return -1;
-    int len = 0;
-    if(read_len == -1){
-        len = ring->used_length;
-    }
-    else{
-        len = read_len < ring->used_length ? read_len : ring->used_length;
-    }
+int kvs_ring_buffer_read(kvs_ring_buffer_t *ring, unsigned int read_len, char *read_buffer){
+    if(ring == NULL || ring->buffer == NULL || read_buffer == NULL) return -1;
+    unsigned int len = read_len < ring->used_length ? read_len : ring->used_length;
     if(len != 0){
         unsigned int tail_len = ring->buffer_length - ring->read_idx;
         if(ring->read_idx < ring->write_idx || len <= tail_len){
@@ -112,4 +106,9 @@ int kvs_ring_buffer_forward(kvs_ring_buffer_t *ring, unsigned int step){
     ring->used_length -= forward_step;
     ring->read_idx = (ring->read_idx + forward_step) % ring->buffer_length;
     return forward_step;
+}
+
+int kvs_ring_buffer_get_data_len(kvs_ring_buffer_t *ring){
+    if(ring == NULL) return -1;
+    return ring->used_length;
 }

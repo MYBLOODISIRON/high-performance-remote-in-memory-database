@@ -8,6 +8,7 @@
 #include <arpa/inet.h>
 #include <error.h>
 #include <errno.h>
+#include <fcntl.h>
 
 #include "kvs_netframe_reactor.h"
 #include "kvs_connection.h"
@@ -99,43 +100,74 @@ int kvs_netframe_reactor_actreg(int connfd, action_procedure in_action, action_p
 
 int kvs_reactor_action_recv(int connfd){
 
-	unsigned int msg_len = 0;
-
-	if(recv(connfd, &msg_len, 4, 0) > 0){
-		msg_len = ntohl(msg_len);
-		kvs_connection_t *conn = kvs_get_connection(connfd);
-		kvs_connection_set_rbuffer(conn, msg_len + 1);
-		
-		int recvd_len = 0;
-		while(recvd_len < msg_len){
-			recvd_len += recv(connfd, conn->recv_buffer, msg_len, 0);
+	char recv_buffer [1024];
+	int recv_total = 0;
+	int recv_len = 0;
+	kvs_connection_t *conn = kvs_get_connection(connfd);
+	while(1){
+		recv_len = recv(connfd, recv_buffer, 1024, 0);
+		if(recv_len > 0){
+			kvs_connection_append_data(conn, recv_buffer, recv_len, KVS_CONN_BUFFER_TYPE_RECV_RING);
+			recv_total += recv_len;
 		}
-		
-		conn->recv_buffer[msg_len] = '\0';
-		conn->recv_msg_length = msg_len;
-		kvs_protocol_process_request(conn);
-		
-		kvs_netframe_reactor_evemod(connfd, KVS_NETFRAME_REACTOR_EVENT_TYPEOUT);
-		return 0;
+		else if (errno == EAGAIN){
+			break;
+		}
+		else{
+			close(connfd);
+			kvs_connection_erase(connfd);
+			kvs_netframe_reactor_reset_act(connfd);
+			kvs_netframe_reactor_eveunreg(connfd);
+			return -1;
+		}
 	}
-	else{
-		close(connfd);
-		kvs_connection_erase(connfd);
-		kvs_netframe_reactor_reset_act(connfd);
-		kvs_netframe_reactor_eveunreg(connfd);
-		if(msg_len == 0) return 1;
-		else return -1;
-	}
-
+	if(recv_total > 0)kvs_protocol_process_request(conn);
+	kvs_netframe_reactor_evemod(connfd, KVS_NETFRAME_REACTOR_EVENT_TYPEOUT);
+	return 0;
 }
 
 int kvs_reactor_action_send(int connfd){
+
 	kvs_connection_t *conn = kvs_get_connection(connfd);
-	if(conn->send_msg_length > 0 ){
-		send(connfd, conn->send_buffer, conn->send_msg_length, 0);
-		conn->send_msg_length = 0;	
+	char send_buffer [1024];
+	unsigned int data_len = 0;
+	int send_len = 0;
+	while(1){
+		data_len = kvs_connection_read_data(conn, 1024, send_buffer, KVS_CONN_BUFFER_TYPE_SEND_RING);
+		if(data_len > 0){
+			send_len = send(connfd, send_buffer, data_len, 0);
+			if(send_len == data_len){
+				kvs_connection_ring_forward(conn, data_len, KVS_CONN_BUFFER_TYPE_SEND_RING);
+			}
+			else if(errno == EAGAIN){
+				break;
+			}
+			else{
+				close(connfd);
+				kvs_connection_erase(connfd);
+				kvs_netframe_reactor_reset_act(connfd);
+				kvs_netframe_reactor_eveunreg(connfd);
+				return -1;
+			}
+
+		}
+		else if(data_len == 0){
+			break;
+		}
+		else{
+			return -1;
+		}
 	}
 	kvs_netframe_reactor_evemod(connfd, KVS_NETFRAME_REACTOR_EVENT_TYPEIN);
+	return 0;
+
+}
+
+int kvs_reactor_set_non_blocking(int sockfd){
+	if(sockfd < 0) return -1;
+	int flag = fcntl(sockfd, F_GETFL, 0);
+	if(flag < 0) return -2;
+	if(-1 == fcntl(sockfd, F_SETFL, flag | O_NONBLOCK))return -2;
 	return 0;
 }
 
@@ -148,6 +180,8 @@ int kvs_reactor_action_accept(int listening_fd){
 	if(client_fd < 0){
 		return -1;
 	}
+
+	kvs_reactor_set_non_blocking(client_fd);
 
 	kvs_netframe_reactor_evereg(client_fd, KVS_NETFRAME_REACTOR_EVENT_TYPEIN);
 	kvs_netframe_reactor_actreg(client_fd, kvs_reactor_action_recv, kvs_reactor_action_send);

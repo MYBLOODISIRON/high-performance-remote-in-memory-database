@@ -31,8 +31,9 @@ extern int 					kvs_connection_set_rbuffer	(kvs_connection_t *conn, size_t buffe
 extern int 					kvs_connection_set_sbuffer	(kvs_connection_t *conn, size_t buffer_length);
 
 extern int					kvs_connection_append_data	(kvs_connection_t *conn, char *data, unsigned int length, enum kvs_conn_buffer_type which_buffer);
-extern int 					kvs_connection_read_data	(kvs_connection_t *conn, unsigned int length, char *read_buffer, enum kvs_conn_buffer_type which_buffer);
+extern int 					kvs_connection_read_data	(kvs_connection_t *conn, unsigned  int length, char *read_buffer, enum kvs_conn_buffer_type which_buffer);
 extern int 					kvs_connection_ring_forward	(kvs_connection_t *conn, unsigned int step, enum kvs_conn_buffer_type which_ring);
+extern int 					kvs_connection_get_data_len	(kvs_connection_t *conn, enum kvs_conn_buffer_type which_buffer);
 
 
 #endif
