@@ -176,7 +176,7 @@ int kvs_resp_parser(kvs_resp_parser_t *parser, char *msg, unsigned int msg_lengt
                 else continue;
             break;
             case KVS_PARSER_STATUS_READING_TOKEN_COUNT:
-                if((byte >= 0 && byte <= 9) || byte == '\r'){
+                if((byte >= '0' && byte <= '9') || byte == '\r'){
                     kvs_ring_buffer_append(&parser->token_buffer, &byte, 1);
                 }
                 else if(byte == '\n' && kvs_ring_buffer_tail(&parser->token_buffer) == '\r'){
@@ -201,7 +201,7 @@ int kvs_resp_parser(kvs_resp_parser_t *parser, char *msg, unsigned int msg_lengt
                 if(byte == '$'){
 
                 }
-                else if ((byte >= 0 && byte <= 9) || byte == '\r'){
+                else if ((byte >= '0' && byte <= '9') || byte == '\r'){
                     kvs_ring_buffer_append(&parser->token_buffer, &byte, 1);
                 }
                 else if(byte == '\n' && '\r' == kvs_ring_buffer_tail(&parser->token_buffer)){

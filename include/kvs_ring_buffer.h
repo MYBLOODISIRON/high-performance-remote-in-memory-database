@@ -15,6 +15,7 @@ int kvs_ring_buffer_destory     (kvs_ring_buffer_t *ring);
 int kvs_ring_buffer_append      (kvs_ring_buffer_t *ring, char *data, unsigned int length);
 int kvs_ring_buffer_read        (kvs_ring_buffer_t *ring, unsigned int read_len, char *read_buffer);
 int kvs_ring_buffer_forward     (kvs_ring_buffer_t *ring, unsigned int step);
-int kvs_ring_buffer_get_data_len       (kvs_ring_buffer_t *ring);
+int kvs_ring_buffer_get_data_len        (kvs_ring_buffer_t *ring);
 int kvs_ring_buffer_tail                (kvs_ring_buffer_t *ring);
+int kvs_ring_buffer_clear               (kvs_ring_buffer_t *ring);
 #endif
