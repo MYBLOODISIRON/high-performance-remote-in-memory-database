@@ -112,3 +112,22 @@ int kvs_ring_buffer_get_data_len(kvs_ring_buffer_t *ring){
     if(ring == NULL) return -1;
     return ring->used_length;
 }
+
+
+int kvs_ring_buffer_tail(kvs_ring_buffer_t *ring){
+    // return value: <0 error; else tail character of ring
+    if(ring == NULL ) return -1;
+    if(ring->used_length == 0) return -2;
+    int tail_idx = (ring->write_idx - 1 + ring->buffer_length )% ring->buffer_length;
+    return ring->buffer[tail_idx];
+}
+
+
+int kvs_ring_buffer_clear(kvs_ring_buffer_t *ring){
+    if(ring == NULL) return -1;
+    ring->free_length = ring->buffer_length;
+    ring->used_length = 0;
+    ring->read_idx = 0;
+    ring->write_idx = 0;
+    return 0;
+}
