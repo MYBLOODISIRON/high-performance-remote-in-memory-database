@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <stdarg.h>
 
 #include "memory_pool.h"
 #include "kvs_list.h"
@@ -53,6 +54,19 @@ int kvs_list_traverse(kvs_list_t *list, kvs_list_node_handler handler){
         handler(cur);
         cur = cur->next;
     }
+    return 0;
+}
+
+int kvs_list_traverse_with_arg(kvs_list_t *list, kvs_list_node_handler_with_arg handler, ...){
+    if(list == NULL || handler == NULL) return -1;
+    kvs_list_node_t *cur = list->list_head;
+    va_list args;
+    va_start(args, handler);
+    while(cur != NULL){
+        handler(cur, args);
+        cur = cur->next;
+    }
+    va_end(args);
     return 0;
 }
 

@@ -11,12 +11,7 @@ kvs_connection_t * connections[KVS_MAX_CONNECTION];
 int kvs_connection_init(kvs_connection_t *connection){
 	if(connection == NULL) return -1;
 	connection->fd = -1;
-	connection->recv_buffer = NULL;
-	connection->send_buffer = NULL;
-	connection->recv_buffer_length = 0;
-	connection->send_buffer_length = 0;
-	connection->recv_msg_length = 0;
-	connection->send_msg_length = 0;
+	connection->protocol = KVS_CONN_PROT_NON;
 	kvs_ring_buffer_init(&connection->recv_ring, 64);
 	kvs_ring_buffer_init(&connection->send_ring, 64);
 	kvs_resp_parser_init(&connection->resp_parser);
@@ -25,15 +20,8 @@ int kvs_connection_init(kvs_connection_t *connection){
 
 int kvs_connection_destory(kvs_connection_t *connection){
 	if(connection == NULL)return -1;
-	if(connection->recv_buffer != NULL)kvs_free(connection->recv_buffer);
-	if(connection->send_buffer != NULL)kvs_free(connection->send_buffer);
 	connection->fd = -1;
-	connection->recv_buffer = NULL;
-	connection->send_buffer = NULL;
-	connection->recv_buffer_length = 0;
-	connection->send_buffer_length = 0;
-	connection->recv_msg_length = 0;
-	connection->send_msg_length = 0;
+	connection->protocol = KVS_CONN_PROT_NON;
 	kvs_ring_buffer_destory(&connection->recv_ring);
 	kvs_ring_buffer_destory(&connection->send_ring);
 	kvs_resp_parser_destory(&connection->resp_parser);
@@ -68,49 +56,6 @@ int kvs_connection_erase(int fd){
 	return 0;
 }
 
-int kvs_connection_set_rbuffer(kvs_connection_t *conn, size_t buffer_length){
-	if(conn == NULL || buffer_length <= 0)return -1;
-	if(conn -> recv_buffer == NULL){
-		char *buffer = kvs_malloc(buffer_length);
-		if(buffer == NULL) return -1;
-		conn -> recv_buffer = buffer;
-		conn -> recv_buffer_length = buffer_length;
-	}
-	else{
-		if(conn -> recv_buffer_length >= buffer_length)return 0;
-		else{
-			kvs_free(conn -> recv_buffer);
-			char *new_buffer = kvs_malloc(buffer_length);
-			if(new_buffer == NULL)return -1;
-			conn ->recv_buffer = new_buffer;
-			conn -> recv_buffer_length = buffer_length;
-		}
-	}
-	conn -> recv_msg_length = 0;
-	return 0;
-}
-
-int kvs_connection_set_sbuffer(kvs_connection_t *conn, size_t buffer_length){
-	if(conn == NULL || buffer_length <= 0)return -1;
-	if(conn -> send_buffer == NULL){
-		char *buffer = kvs_malloc(buffer_length);
-		if(buffer == NULL) return -1;
-		conn -> send_buffer = buffer;
-		conn -> send_buffer_length = buffer_length;
-	}
-	else{
-		if(conn -> send_buffer_length >= buffer_length) return 0;
-		else{
-			kvs_free(conn -> send_buffer);
-			char *new_buffer = kvs_malloc(buffer_length);
-			if(new_buffer == NULL)return -1;
-			conn -> send_buffer = new_buffer;
-			conn -> send_buffer_length = buffer_length;
-		}
-	}
-	conn -> send_msg_length = 0;
-	return 0;
-}
 
 int kvs_connection_append_data(kvs_connection_t *conn, char *data, unsigned int length, enum kvs_conn_buffer_type which_buffer){
 	if(conn == NULL)return -1;

@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <arpa/inet.h>
+#include <stdarg.h>
 
 #include "kvs_protocol.h"
 #include "kvs_msg.h"
@@ -10,6 +11,7 @@
 #include "memory_pool.h"
 #include "kvs_log.h"
 #include "kvs_persis.h"
+#include "kvs_resp_parser.h"
 
 const char* kvs_protocol_command[] = {
     "SET",  "GET",  "DEL",  "MOD",  "EXIST",
@@ -475,7 +477,7 @@ int kvs_protocol_is_resp_should_free(kvs_response_t *resp){
     }
 }
 
-int kvs_protocol_process_request(kvs_connection_t *conn){
+int kvs_protocol_process_request_normal(kvs_connection_t *conn){
     if(conn == NULL) return -1;
 
     char *recv_msg = conn->recv_buffer;
@@ -517,4 +519,104 @@ int kvs_protocol_process_request(kvs_connection_t *conn){
 
     kvs_msg_responses_destory(&resps);
     return 0;
+}
+
+static kvs_statement_t resp_to_normal(kvs_resp_stat_t *resp_stat){
+    kvs_statement_t statement;
+    memset(&statement, 0, sizeof(kvs_statement_t));
+    kvs_resp_token_t *token;
+    for(int idx = 0; idx < resp_stat->token_count; idx ++){
+        token = &resp_stat->tokens[idx];
+        switch(idx){
+            case 0:{
+                statement.cmd_length = token->token_len;
+                statement.cmd = token->token_data;
+                break;
+            }
+            case 1:{
+                statement.key_length = token->token_len;
+                statement.key = token->token_data;
+                break;
+            }
+            case 2:{
+                statement.value_length = token->token_len;
+                statement.value = token->token_data;
+                break;
+            }
+        }
+    }
+
+    return statement;
+}
+
+static void execute_stat_resp_list_node_handler(kvs_list_node_t *node, va_list args){
+    kvs_resp_stat_t *stat = (kvs_resp_stat_t*) node->data;
+    kvs_ring_buffer_t *send_ring = va_arg(args, kvs_ring_buffer_t *);
+
+    unsigned int    resp_len = 0;
+    char *          p_resp = NULL;
+    kvs_statement_t statement = resp_to_normal(stat);
+    kvs_protocol_exec_stat(&statement, &resp_len, &p_resp);
+
+    if(p_resp == KVS_PROT_RESP_OK || p_resp == KVS_PROT_RESP_NOTEXIST || p_resp == KVS_PROT_RESP_EXIST){
+        kvs_ring_buffer_append(send_ring, "+", 1);
+        kvs_ring_buffer_append(send_ring, p_resp, resp_len);
+        kvs_ring_buffer_append(send_ring, "\r\n", 2);
+    }
+    else if(p_resp == KVS_PROT_RESP_ERROR){
+        kvs_ring_buffer_append(send_ring, "-", 1);
+        kvs_ring_buffer_append(send_ring, p_resp, resp_len);
+        kvs_ring_buffer_append(send_ring, "\r\n", 2);
+    }
+    else{
+        kvs_ring_buffer_append(send_ring, "$", 1);
+        char str_of_token_len [64];
+        int  len_of_str = sprintf(str_of_token_len, "%d", resp_len);
+        kvs_ring_buffer_append(send_ring, str_of_token_len, len_of_str);
+        kvs_ring_buffer_append(send_ring, "\r\n", 2);
+        kvs_ring_buffer_append(send_ring, p_resp, resp_len);
+        kvs_ring_buffer_append(send_ring, "\r\n", 2);
+    }
+
+    return ;
+}
+
+int kvs_protocol_process_request_resp(kvs_connection_t *conn){
+    if(conn == NULL) return -1;
+    char msg [1024];
+    int read_data_len = 0;
+    while((read_data_len = kvs_connection_read_data(conn, 1024, msg, KVS_CONN_BUFFER_TYPE_RECV_RING)) > 0){
+        kvs_resp_parser(&conn->resp_parser, msg, read_data_len);
+        kvs_connection_ring_forward(conn, read_data_len, KVS_CONN_BUFFER_TYPE_RECV_RING);
+    }
+    kvs_list_traverse_with_arg(&conn->resp_parser.compelete_stat_list, execute_stat_resp_list_node_handler, &conn->send_ring);
+    kvs_resp_parser_clear_compelete_stat(&conn->resp_parser);
+    return 0;
+}
+
+int kvs_protocol_process_request(kvs_connection_t *conn){
+    if(conn == NULL) return -1;
+    switch (conn->protocol){
+        case KVS_CONN_PROT_NON:{
+            char conn_first_char;
+            kvs_connection_read_data(conn, 1, &conn_first_char, KVS_CONN_BUFFER_TYPE_RECV_RING);
+            if(conn_first_char == '*'){
+                conn->protocol = KVS_CONN_PROT_RESP;
+                return kvs_protocol_process_request_resp(conn);
+            }
+            else{
+                conn->protocol = KVS_CONN_PROT_NORMAL;
+                return kvs_protocol_process_request_normal(conn);
+            }
+        }
+        case KVS_CONN_PROT_RESP:{
+            return kvs_protocol_process_request_resp(conn);
+        }
+        case KVS_CONN_PROT_NORMAL:{
+            return kvs_protocol_process_request_normal(conn);
+        }
+        default:{
+            return -1;
+        }
+    }
 }

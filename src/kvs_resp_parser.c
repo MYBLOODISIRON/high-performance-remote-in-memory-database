@@ -269,3 +269,12 @@ int kvs_resp_parser(kvs_resp_parser_t *parser, char *msg, unsigned int msg_lengt
 
     return 0;
 }
+
+
+int kvs_resp_parser_clear_compelete_stat(kvs_resp_parser_t *parser){
+    if(parser == NULL) return -1;
+    kvs_list_t * compelete_stat_list= &parser->compelete_stat_list;
+    kvs_list_traverse(compelete_stat_list, free_stat_in_list_node);
+    kvs_list_clear(compelete_stat_list);
+    return 0;
+}

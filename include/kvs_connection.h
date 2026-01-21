@@ -11,14 +11,15 @@ enum kvs_conn_buffer_type{
 	KVS_CONN_BUFFER_TYPE_SEND_RING
 };
 
+enum kvs_conn_protocol{
+	KVS_CONN_PROT_RESP,
+	KVS_CONN_PROT_NORMAL,
+	KVS_CONN_PROT_NON
+};
+
 typedef struct kvs_connection_s{
 	int						fd;
-	char					*recv_buffer;
-	char					*send_buffer;
-	int						recv_buffer_length;
-	int						send_buffer_length;
-	int						recv_msg_length;
-	int						send_msg_length;
+	enum kvs_conn_protocol	protocol;
 	kvs_ring_buffer_t 		recv_ring;
 	kvs_ring_buffer_t		send_ring;
 	kvs_resp_parser_t		resp_parser;
