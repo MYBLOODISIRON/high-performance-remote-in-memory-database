@@ -21,6 +21,7 @@ typedef struct kvs_connection_s{
 	int						send_msg_length;
 	kvs_ring_buffer_t 		recv_ring;
 	kvs_ring_buffer_t		send_ring;
+	kvs_resp_parser_t		resp_parser;
 }kvs_connection_t;
 
 extern kvs_connection_t* connections[KVS_MAX_CONNECTION];

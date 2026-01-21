@@ -103,7 +103,7 @@ int kvs_resp_stat_set_expected_token_count(kvs_resp_stat_t *stat, unsigned int e
 
 
 
-int kvs_reps_parser_init(kvs_resp_parser_t *parser){
+int kvs_resp_parser_init(kvs_resp_parser_t *parser){
     if(parser == NULL) return -1;
     parser->status = KVS_PARSER_STATUS_BEGIN;
     parser->expected_token_len = 0;

@@ -4,6 +4,7 @@
 #include "kvs_connection.h"
 #include "memory_pool.h"
 #include "kvs_ring_buffer.h"
+#include "kvs_resp_parser.h"
 
 kvs_connection_t * connections[KVS_MAX_CONNECTION];
 
@@ -18,6 +19,7 @@ int kvs_connection_init(kvs_connection_t *connection){
 	connection->send_msg_length = 0;
 	kvs_ring_buffer_init(&connection->recv_ring, 64);
 	kvs_ring_buffer_init(&connection->send_ring, 64);
+	kvs_resp_parser_init(&connection->resp_parser);
 	return 0;
 }
 
@@ -34,6 +36,7 @@ int kvs_connection_destory(kvs_connection_t *connection){
 	connection->send_msg_length = 0;
 	kvs_ring_buffer_destory(&connection->recv_ring);
 	kvs_ring_buffer_destory(&connection->send_ring);
+	kvs_resp_parser_destory(&connection->resp_parser);
 
 	return 0;
 }

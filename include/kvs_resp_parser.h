@@ -33,4 +33,9 @@ typedef struct kvs_resp_parser_s{
     kvs_ring_buffer_t       token_buffer;
 }kvs_resp_parser_t;
 
+
+int kvs_resp_parser_init        (kvs_resp_parser_t *parser);
+int kvs_resp_parser_destory     (kvs_resp_parser_t *parser);
+int kvs_resp_parser             (kvs_resp_parser_t *parser, char *msg, unsigned int msg_length);
+
 #endif
