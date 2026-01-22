@@ -53,8 +53,15 @@ int recv_response(int server_fd, kvs_responses_t* response){
         printf("recv buffer is not sufficient.\n");
         return -2;
     }
+    int recvd_len = 0;
+    int left_len = msg_body_length;
+    while(recvd_len < msg_body_length){
+        recvd_len += recv(server_fd, recv_buffer + recvd_len, left_len, 0);
+        left_len = msg_body_length - recvd_len;
+    }
 
-    recv(server_fd, recv_buffer, msg_body_length, 0);
+
+
     unsigned int n_resp = ntohl(*((unsigned int*)recv_buffer));
     recv_buffer[msg_body_length] = '\0';
     kvs_msg_response_set_meta(response, msg_body_length, n_resp);

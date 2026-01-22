@@ -480,36 +480,61 @@ int kvs_protocol_is_resp_should_free(kvs_response_t *resp){
 int kvs_protocol_process_request_normal(kvs_connection_t *conn){
     if(conn == NULL) return -1;
 
-    char *recv_msg = conn->recv_buffer;
-    unsigned int n_statements = ntohl(*((unsigned int *)recv_msg));
+    while(1){
+    unsigned int recv_msg_body_len = 0;
+    kvs_ring_buffer_read(&conn->recv_ring, 4, (char *)&recv_msg_body_len);
+    recv_msg_body_len = ntohl(recv_msg_body_len);
+    int ring_data_len = kvs_ring_buffer_get_data_len(&conn->recv_ring);
+    if(ring_data_len < recv_msg_body_len + 4){
+        return 1;
+    }
+    char msg_buffer [1024];
+    char *recv_msg = msg_buffer;
+    if(1024 < recv_msg_body_len + 4){
+        recv_msg = (char *)kvs_malloc(recv_msg_body_len + 4);
+        if(recv_msg == NULL) return -1;
+    }
 
+    kvs_ring_buffer_read(&conn->recv_ring, recv_msg_body_len + 4, recv_msg);
+    kvs_ring_buffer_forward(&conn->recv_ring, recv_msg_body_len + 4);
+    unsigned int n_statements = ntohl(*((unsigned int*)(recv_msg + 4)));
     kvs_request_t msg;
     kvs_msg_request_init(&msg);
-    kvs_msg_request_set_meta(&msg, conn->recv_msg_length, n_statements);
-    kvs_msg_request_parser_statements(&msg, n_statements, recv_msg + 4);
-
+    kvs_msg_request_set_meta(&msg, recv_msg_body_len, n_statements);
+    kvs_msg_request_parser_statements(&msg, n_statements, recv_msg + 8);
     kvs_response_t *resp = kvs_msg_get_response(n_statements);
-
     for(int stat_index = 0; stat_index < n_statements; stat_index ++){
         kvs_protocol_exec_stat(&msg.statements[stat_index], &resp[stat_index].resp_len, &resp[stat_index].resp);
-
         if(kvs_protocol_is_resp_should_cpy(resp + stat_index) == 1){
             char *resp_cpy = (char*) kvs_malloc(resp[stat_index].resp_len + 1);
             memcpy(resp_cpy, resp[stat_index].resp, resp[stat_index].resp_len);
             resp[stat_index].resp = resp_cpy;
         }
-
     }
     kvs_msg_request_destory(&msg);
+
+    if(1024 < recv_msg_body_len + 4){
+        kvs_free(recv_msg);
+    }
 
     kvs_responses_t resps;
     kvs_msg_responses_init(&resps);
     kvs_msg_response_attach_resps(&resps, resp, n_statements);
+    char send_buffer [1024];
+    char *send_msg = send_buffer;
+    unsigned int send_buffer_len = 1024;
+    if(1024 < resps.msg_total_length){
+        send_msg = (char *) kvs_malloc(resps.msg_total_length);
+        send_buffer_len = resps.msg_total_length;
+    }
 
-    kvs_connection_set_sbuffer(conn, resps.msg_total_length + 1);
-    kvs_msg_responses_construct(&resps, conn->send_buffer, conn->send_buffer_length);
-    conn->send_msg_length = resps.msg_total_length;
-    conn->send_buffer[resps.msg_total_length] = '\0';
+    kvs_msg_responses_construct(&resps, send_msg, send_buffer_len);
+    kvs_ring_buffer_append(&conn->send_ring, send_msg, resps.msg_total_length);
+
+    if(1024 < resps.msg_total_length){
+        kvs_free(send_msg);
+    }
+
 
     for(int resp_index = 0; resp_index < resps.n_resps; resp_index ++){
         if(kvs_protocol_is_resp_should_free(resp + resp_index) == 1){
@@ -518,6 +543,8 @@ int kvs_protocol_process_request_normal(kvs_connection_t *conn){
     }
 
     kvs_msg_responses_destory(&resps);
+    }
+    
     return 0;
 }
 
@@ -556,7 +583,7 @@ static void execute_stat_resp_list_node_handler(kvs_list_node_t *node, va_list a
     unsigned int    resp_len = 0;
     char *          p_resp = NULL;
     kvs_statement_t statement = resp_to_normal(stat);
-    kvs_protocol_exec_stat(&statement, &resp_len, &p_resp);
+    kvs_protocol_exec_stat(&statement, &resp_len, (const char **)&p_resp);
 
     if(p_resp == KVS_PROT_RESP_OK || p_resp == KVS_PROT_RESP_NOTEXIST || p_resp == KVS_PROT_RESP_EXIST){
         kvs_ring_buffer_append(send_ring, "+", 1);

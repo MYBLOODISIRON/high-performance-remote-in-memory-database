@@ -110,7 +110,7 @@ int kvs_reactor_action_recv(int connfd){
 			kvs_connection_append_data(conn, recv_buffer, recv_len, KVS_CONN_BUFFER_TYPE_RECV_RING);
 			recv_total += recv_len;
 		}
-		else if (errno == EAGAIN){
+		else if (recv_len < 0 && errno == EAGAIN){
 			break;
 		}
 		else{
@@ -139,7 +139,7 @@ int kvs_reactor_action_send(int connfd){
 			if(send_len == data_len){
 				kvs_connection_ring_forward(conn, data_len, KVS_CONN_BUFFER_TYPE_SEND_RING);
 			}
-			else if(errno == EAGAIN){
+			else if(send_len < 0 && errno == EAGAIN){
 				break;
 			}
 			else{

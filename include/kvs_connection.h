@@ -3,6 +3,7 @@
 
 #include <stdlib.h>
 #include "kvs_ring_buffer.h"
+#include "kvs_resp_parser.h"
 
 #define KVS_MAX_CONNECTION 1048576
 
@@ -29,8 +30,6 @@ extern kvs_connection_t* connections[KVS_MAX_CONNECTION];
 
 extern kvs_connection_t*	kvs_get_connection			(int fd);
 extern int					kvs_connection_erase		(int fd);
-extern int 					kvs_connection_set_rbuffer	(kvs_connection_t *conn, size_t buffer_length);
-extern int 					kvs_connection_set_sbuffer	(kvs_connection_t *conn, size_t buffer_length);
 
 extern int					kvs_connection_append_data	(kvs_connection_t *conn, char *data, unsigned int length, enum kvs_conn_buffer_type which_buffer);
 extern int 					kvs_connection_read_data	(kvs_connection_t *conn, unsigned  int length, char *read_buffer, enum kvs_conn_buffer_type which_buffer);
