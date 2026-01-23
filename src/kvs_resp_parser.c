@@ -16,14 +16,12 @@ int kvs_resp_stat_init(kvs_resp_stat_t *stat, unsigned int max_token_count){
     kvs_resp_token_t *tokens = (kvs_resp_token_t*) kvs_malloc(max_token_count * sizeof(kvs_resp_token_t));
     if(tokens == NULL){
         stat->max_token_count = 0;
-        if(stat->tokens != NULL) kvs_free(stat->tokens);
         stat->tokens = NULL;
         return -2;
     }
     memset(tokens, 0, max_token_count * sizeof(kvs_resp_token_t));
 
     stat->max_token_count = max_token_count;
-    if(stat->tokens != NULL) kvs_free(stat->tokens);
     stat->tokens = tokens;
     return 0;
 }
@@ -242,6 +240,9 @@ int kvs_resp_parser(kvs_resp_parser_t *parser, char *msg, unsigned int msg_lengt
                             if(parser->incompelete_stat.expected_token_count == parser->incompelete_stat.token_count){
                                 parser->status = KVS_PARSER_STATUS_BEGIN;
                                 cp_stat_to_list(&parser->incompelete_stat, &parser->compelete_stat_list);
+                                kvs_resp_stat_t new_stat;
+                                kvs_resp_stat_init(&new_stat, 4);
+                                parser->incompelete_stat = new_stat;
                             }
                             else{
                                 parser->status = KVS_PARSER_STATUS_READING_TOKEN_LEN;

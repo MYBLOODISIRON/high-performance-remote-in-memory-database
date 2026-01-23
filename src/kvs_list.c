@@ -81,5 +81,6 @@ int kvs_list_clear(kvs_list_t *list){
         kvs_free(cur);
         cur = next;
     }
+    list->list_head = NULL;
     return 0;
 }

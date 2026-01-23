@@ -387,7 +387,8 @@ int kvs_protocol_exec_stat(kvs_statement_t *stat, unsigned int *resp_len, const 
         break;
 
         default:
-            return -2;
+            *resp_len = KVS_PROT_RESPLEN_OK;
+            *response = KVS_PROT_RESP_OK;
     }
     kvs_log_complete();
     return exec_status;
