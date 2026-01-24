@@ -552,6 +552,7 @@ int kvs_protocol_process_request_normal(kvs_connection_t *conn){
 static kvs_statement_t resp_to_normal(kvs_resp_stat_t *resp_stat){
     kvs_statement_t statement;
     memset(&statement, 0, sizeof(kvs_statement_t));
+    statement.n_fileds = resp_stat->token_count;
     kvs_resp_token_t *token;
     for(int idx = 0; idx < resp_stat->token_count; idx ++){
         token = &resp_stat->tokens[idx];

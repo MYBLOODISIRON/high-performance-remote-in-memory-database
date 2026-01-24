@@ -168,7 +168,7 @@ int kvs_hash_get(kvs_hash_t *hash, char *key, unsigned int key_length, const cha
 
 int kvs_hash_mod(kvs_hash_t *hash, char *key, unsigned int key_length, char *value, unsigned int value_length) {
 
-	if (!hash || !key) return -1;
+	if (!hash || !key || !value) return -1;
 
 	int idx = _hash(key, key_length, MAX_TABLE_SIZE);
 

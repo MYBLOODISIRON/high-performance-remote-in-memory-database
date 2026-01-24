@@ -5,6 +5,7 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 #include <sys/time.h>
+#include <hiredis/hiredis.h>
 #include "testlib.h"
 
 
@@ -549,3 +550,99 @@ int test_fundmental_rbtree(int server_fd){
     return 0;
 }
 
+
+int test_resp(redisContext *c, char *command, char *expected_reply, char *test_name){
+    redisReply *reply = NULL;
+    struct timeval start, end;
+    gettimeofday(&start, NULL);
+    reply = redisCommand(c, command);
+    gettimeofday(&end, NULL);
+    time_used += TIME_SUB_US(end, start);
+
+
+    printf("\n-- TEST START: %s\n", test_name);
+    if(0 == strcmp(reply->str, expected_reply)){
+        printf("PASSED: %s\n", command);
+    }
+    else{
+        printf("FAILED: reply of \"%s\" is not expected.\n", command);
+        printf("reply is \"%s\".\n", reply->str);
+        printf("expected reply is \"%s\".\n", expected_reply);
+    }
+
+
+    printf("-- TEST END: %s\n", test_name);
+    freeReplyObject(reply);
+    return 0;
+}
+
+
+int test_resp_no_print(redisContext *c, char *command, char *expected_reply, char *test_name){
+    redisReply *reply = NULL;
+    struct timeval start, end;
+    gettimeofday(&start, NULL);
+    reply = redisCommand(c, command);
+    gettimeofday(&end, NULL);
+    time_used += TIME_SUB_US(end, start);
+
+    if(0 != strcmp(expected_reply, reply->str)){
+        printf("FAILED: reply of \"%s\" is not expected.\n", command);
+        printf("reply is \"%s\".\n", reply->str);
+        printf("expected reply is \"%s\".\n", expected_reply);
+    }
+
+    freeReplyObject(reply);
+    return 0;
+}
+
+
+int test_fundmental_resp_array(redisContext *c){
+    printf("[array] start:\n");
+    test_resp(c, "SET Teacher King", "OK", "test fundmental set");
+    test_resp(c, "SET Teacher king", "EXIST", "test fundmenatl set");
+    test_resp(c, "GET Teacher", "King", "test fundmental get");
+    test_resp(c, "MOD Teacher Darren", "OK", "test fundmental mod");
+    test_resp(c, "GET Teacher", "Darren", "test fundmental get");
+    test_resp(c, "EXIST Teacher", "EXIST", "test fundmental exist");
+    test_resp(c, "DEL Teacher", "OK", "test fundmental del");
+    test_resp(c, "GET Teacher", "NOT EXIST", "test fundmental get");
+    test_resp(c, "MOD Teacher King", "NOT EXIST", "test fundmental mod");
+    test_resp(c, "EXIST Teacher", "NOT EXIST", "test fundmental exist");
+    test_resp(c, "DEL Teacher", "NOT EXIST", "test fundmental del");
+    printf("[array] end\n");
+    return 0;
+}
+
+int test_fundmental_resp_hash(redisContext *c){
+    printf("[hash] start:\n");
+    test_resp(c, "HSET Teacher King", "OK", "test fundmental set");
+    test_resp(c, "HSET Teacher king", "EXIST", "test fundmenatl set");
+    test_resp(c, "HGET Teacher", "King", "test fundmental get");
+    test_resp(c, "HMOD Teacher Darren", "OK", "test fundmental mod");
+    test_resp(c, "HGET Teacher", "Darren", "test fundmental get");
+    test_resp(c, "HEXIST Teacher", "EXIST", "test fundmental exist");
+    test_resp(c, "HDEL Teacher", "OK", "test fundmental del");
+    test_resp(c, "HGET Teacher", "NOT EXIST", "test fundmental get");
+    test_resp(c, "HMOD Teacher King", "NOT EXIST", "test fundmental mod");
+    test_resp(c, "HEXIST Teacher", "NOT EXIST", "test fundmental exist");
+    test_resp(c, "HDEL Teacher", "NOT EXIST", "test fundmental del");
+    printf("[hash] end\n");
+    return 0;
+}
+
+int test_fundmental_resp_rbtree(redisContext *c){
+    printf("[rbtree] start:\n");
+    test_resp(c, "RSET Teacher King", "OK", "test fundmental set");
+    test_resp(c, "RSET Teacher king", "EXIST", "test fundmenatl set");
+    test_resp(c, "RGET Teacher", "King", "test fundmental get");
+    test_resp(c, "RMOD Teacher Darren", "OK", "test fundmental mod");
+    test_resp(c, "RGET Teacher", "Darren", "test fundmental get");
+    test_resp(c, "REXIST Teacher", "EXIST", "test fundmental exist");
+    test_resp(c, "RDEL Teacher", "OK", "test fundmental del");
+    test_resp(c, "RGET Teacher", "NOT EXIST", "test fundmental get");
+    test_resp(c, "RMOD Teacher King", "NOT EXIST", "test fundmental mod");
+    test_resp(c, "REXIST Teacher", "NOT EXIST", "test fundmental exist");
+    test_resp(c, "RDEL Teacher", "NOT EXIST", "test fundmental del");
+    printf("[rbtree] end\n");
+    return 0;
+}

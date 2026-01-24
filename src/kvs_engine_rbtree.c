@@ -464,6 +464,7 @@ int kvs_rbtree_mod(kvs_rbtree_t *inst, char *key, unsigned int key_length, char 
 	memset(node->value, 0, value_length + 1);
 	strncpy(node->value, value, value_length);
 	node->value[value_length] = '\0';
+	node->value_length = value_length;
 
 	return 0;
 

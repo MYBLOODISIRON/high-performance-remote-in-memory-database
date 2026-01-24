@@ -1,6 +1,7 @@
 #ifndef __TESTLIB_H__
 #define __TESTLIB_H__
 #include "kvs_msg.h"
+#include <hiredis/hiredis.h>
 
 extern char *ip;
 extern unsigned short port;
@@ -17,5 +18,12 @@ extern int test_noprint(int server_fd, kvs_request_t *request, char* *expected_r
 extern int test_fundmental_array(int serverfd);
 extern int test_fundmental_hash(int serverfd);
 extern int test_fundmental_rbtree(int serverfd);
+
+
+extern int test_resp                    (redisContext *c, char *command, char *expected_reply, char *test_name);
+extern int test_resp_no_print           (redisContext *c, char *command, char *expected_reply, char *test_name);
+extern int test_fundmental_resp_array   (redisContext *c);
+extern int test_fundmental_resp_hash    (redisContext *c);
+extern int test_fundmental_resp_rbtree  (redisContext *c);
 
 #endif
