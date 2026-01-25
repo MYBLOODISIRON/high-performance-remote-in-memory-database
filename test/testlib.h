@@ -25,5 +25,9 @@ extern int test_resp_no_print           (redisContext *c, char *command, char *e
 extern int test_fundmental_resp_array   (redisContext *c);
 extern int test_fundmental_resp_hash    (redisContext *c);
 extern int test_fundmental_resp_rbtree  (redisContext *c);
+extern int test_fundmental_resp_array_no_print   (redisContext *c);
+extern int test_fundmental_resp_hash_no_print    (redisContext *c);
+extern int test_fundmental_resp_rbtree_no_print  (redisContext *c);
+extern int read_blog            (char *blog_path, char *title, int title_blength, char *body, int body_blength);
 
 #endif

@@ -3,24 +3,6 @@
 #include <string.h>
 #include "testlib.h"
 
-int read_blog(char *blog_path, char *title, int title_blength, char *body, int body_blength){
-    FILE *blog = fopen(blog_path, "r");
-
-    fgets(title, title_blength, blog);
-    int title_length = ftell(blog);
-    title[title_length -1] = '\0';
-
-    fseek(blog, 0, SEEK_END);
-    int total_length = ftell(blog);
-    fseek(blog, title_length, SEEK_SET);
-    int body_length = total_length - title_length;
-
-    fread(body, body_length, 1, blog);
-    body[body_length] = '\0';
-
-    fclose(blog);
-    return 0;
-}
 
 int test_insert_blog(int serverfd, char *blog_path){
     char *title_buffer = (char*)malloc(64);

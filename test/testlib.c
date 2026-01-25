@@ -646,3 +646,67 @@ int test_fundmental_resp_rbtree(redisContext *c){
     printf("[rbtree] end\n");
     return 0;
 }
+
+int test_fundmental_resp_array_no_print(redisContext *c){
+    test_resp_no_print(c, "SET Teacher King", "OK", "test fundmental set");
+    test_resp_no_print(c, "SET Teacher king", "EXIST", "test fundmenatl set");
+    test_resp_no_print(c, "GET Teacher", "King", "test fundmental get");
+    test_resp_no_print(c, "MOD Teacher Darren", "OK", "test fundmental mod");
+    test_resp_no_print(c, "GET Teacher", "Darren", "test fundmental get");
+    test_resp_no_print(c, "EXIST Teacher", "EXIST", "test fundmental exist");
+    test_resp_no_print(c, "DEL Teacher", "OK", "test fundmental del");
+    test_resp_no_print(c, "GET Teacher", "NOT EXIST", "test fundmental get");
+    test_resp_no_print(c, "MOD Teacher King", "NOT EXIST", "test fundmental mod");
+    test_resp_no_print(c, "EXIST Teacher", "NOT EXIST", "test fundmental exist");
+    test_resp_no_print(c, "DEL Teacher", "NOT EXIST", "test fundmental del");
+    return 0;
+}
+
+int test_fundmental_resp_hash_no_print(redisContext *c){
+    test_resp_no_print(c, "HSET Teacher King", "OK", "test fundmental set");
+    test_resp_no_print(c, "HSET Teacher king", "EXIST", "test fundmenatl set");
+    test_resp_no_print(c, "HGET Teacher", "King", "test fundmental get");
+    test_resp_no_print(c, "HMOD Teacher Darren", "OK", "test fundmental mod");
+    test_resp_no_print(c, "HGET Teacher", "Darren", "test fundmental get");
+    test_resp_no_print(c, "HEXIST Teacher", "EXIST", "test fundmental exist");
+    test_resp_no_print(c, "HDEL Teacher", "OK", "test fundmental del");
+    test_resp_no_print(c, "HGET Teacher", "NOT EXIST", "test fundmental get");
+    test_resp_no_print(c, "HMOD Teacher King", "NOT EXIST", "test fundmental mod");
+    test_resp_no_print(c, "HEXIST Teacher", "NOT EXIST", "test fundmental exist");
+    test_resp_no_print(c, "HDEL Teacher", "NOT EXIST", "test fundmental del");
+    return 0;
+}
+
+int test_fundmental_resp_rbtree_no_print(redisContext *c){
+    test_resp_no_print(c, "RSET Teacher King", "OK", "test fundmental set");
+    test_resp_no_print(c, "RSET Teacher king", "EXIST", "test fundmenatl set");
+    test_resp_no_print(c, "RGET Teacher", "King", "test fundmental get");
+    test_resp_no_print(c, "RMOD Teacher Darren", "OK", "test fundmental mod");
+    test_resp_no_print(c, "RGET Teacher", "Darren", "test fundmental get");
+    test_resp_no_print(c, "REXIST Teacher", "EXIST", "test fundmental exist");
+    test_resp_no_print(c, "RDEL Teacher", "OK", "test fundmental del");
+    test_resp_no_print(c, "RGET Teacher", "NOT EXIST", "test fundmental get");
+    test_resp_no_print(c, "RMOD Teacher King", "NOT EXIST", "test fundmental mod");
+    test_resp_no_print(c, "REXIST Teacher", "NOT EXIST", "test fundmental exist");
+    test_resp_no_print(c, "RDEL Teacher", "NOT EXIST", "test fundmental del");
+    return 0;
+}
+
+int read_blog(char *blog_path, char *title, int title_blength, char *body, int body_blength){
+    FILE *blog = fopen(blog_path, "r");
+
+    fgets(title, title_blength, blog);
+    int title_length = ftell(blog);
+    title[title_length -1] = '\0';
+
+    fseek(blog, 0, SEEK_END);
+    int total_length = ftell(blog);
+    fseek(blog, title_length, SEEK_SET);
+    int body_length = total_length - title_length;
+
+    fread(body, body_length, 1, blog);
+    body[body_length] = '\0';
+
+    fclose(blog);
+    return 0;
+}
