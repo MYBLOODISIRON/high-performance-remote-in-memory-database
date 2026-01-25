@@ -578,9 +578,9 @@ static kvs_statement_t resp_to_normal(kvs_resp_stat_t *resp_stat){
     return statement;
 }
 
-static void execute_stat_resp_list_node_handler(kvs_list_node_t *node, va_list args){
+static void execute_stat_resp_list_node_handler(kvs_list_node_t *node, void* args){
     kvs_resp_stat_t *stat = (kvs_resp_stat_t*) node->data;
-    kvs_ring_buffer_t *send_ring = va_arg(args, kvs_ring_buffer_t *);
+    kvs_ring_buffer_t *send_ring = (kvs_ring_buffer_t *)args;
 
     unsigned int    resp_len = 0;
     char *          p_resp = NULL;
