@@ -1,4 +1,4 @@
-all:test-fundmental test-insert-blog test-get-blog test-multi-statement test-log-before-shutdown test-log-after-shutdown test-save-before-shutdown test-save-after-shutdown  test-perf test-fundmental-resp test-perf-resp test-insert-blog-resp test-get-blog-resp test-pipleline-resp test-log-before-shutdown-resp test-log-after-shutdown-resp test-save-before-shutdown-resp test-save-after-shutdown-resp
+all:test-fundmental test-insert-blog test-get-blog test-multi-statement test-log-before-shutdown test-log-after-shutdown test-save-before-shutdown test-save-after-shutdown  test-perf test-fundmental-resp test-perf-resp test-insert-blog-resp test-get-blog-resp test-pipleline-resp test-log-before-shutdown-resp test-log-after-shutdown-resp test-save-before-shutdown-resp test-save-after-shutdown-resp clear
 
 
 
@@ -46,5 +46,7 @@ test-save-before-shutdown-resp: test_save_before_shutdown_resp.c testlib.c $(KVS
 	gcc -o $@ $^ $(INCLUDE_FLAG) 
 test-save-after-shutdown-resp: test_save_after_shutdown_resp.c testlib.c $(KVSTORE_SRC)
 	gcc -o $@ $^ $(INCLUDE_FLAG)
+clear: clear.c testlib.c $(KVSTORE_SRC)
+	gcc -o $@ $^ $(INCLUDE_FLAG)
 clean:
-	rm -r test-fundmental test-insert-blog test-get-blog test-multi-statement test-log-before-shutdown test-log-after-shutdown test-save-before-shutdown test-save-after-shutdown  test-perf test-fundmental-resp test-perf-resp test-insert-blog-resp test-get-blog-resp test-pipleline-resp test-log-before-shutdown-resp test-log-after-shutdown-resp test-save-before-shutdown-resp test-save-after-shutdown-resp
+	rm -r test-fundmental test-insert-blog test-get-blog test-multi-statement test-log-before-shutdown test-log-after-shutdown test-save-before-shutdown test-save-after-shutdown  test-perf test-fundmental-resp test-perf-resp test-insert-blog-resp test-get-blog-resp test-pipleline-resp test-log-before-shutdown-resp test-log-after-shutdown-resp test-save-before-shutdown-resp test-save-after-shutdown-resp clear
