@@ -18,26 +18,35 @@ testlib.c中设置服务器ip和port
 - 测试功能：验证增删改查操作的逻辑正确性。
 - 使用方法：
 ```
-./test-fundmental
+./test-fundmental       #自实现协议
+./test-fundmental-resp  #resp协议
 ```
-- 代码原理描述： 该程序通过`testlib`库封装的`test()`函数，向服务器发送标准的`kvs_request_t`请求。它模拟了数据的生命周期管理：首先通过 SET 建立节点，利用 MOD 触发内存块的重新分配，最后通过 DEL 结合 EXIST 验证索引节点是否从底层数据结构（数组、哈希表或红黑树）中彻底移除。
+- 代码原理描述：它模拟了数据的生命周期管理：首先通过 SET 建立节点，利用 MOD 触发内存块的重新分配，最后通过 DEL 结合 EXIST 验证索引节点是否从底层数据结构（数组、哈希表或红黑树）中彻底移除。
 
 #### 2.大对象存储与应用测试
 - 测试功能：测试功能：验证系统对变长大数据量（KB/MB 级）的承载能力。
 - 使用方法：
 ```
-./test-insert-blog ./blog      # 插入 ./blog 目录下的所有文件
-./test-get-blog "C++简介"      # 以标题为 Key 读取内容
+./test-insert-blog ./blog       # 自实现协议，插入 ./blog 目录下的所有文件
+./test-get-blog "C++简介"       # 以标题为 Key 读取内容
+
+./test-insert-blog-resp ./blog  # resp协议
+./test-get-blog-resp "C++简介"
 ```
-- 代码原理描述：程序利用文件 I/O 读取磁盘博客。它将博客的第一行识别为 Key，余下文本作为 Value 封装进 kvs_statement_t。这要求服务器端的协议解析器能准确处理长字节流，而不仅是简单的短字符串。
+- 代码原理描述：程序利用文件 I/O 读取磁盘博客。它将博客的第一行识别为 Key，余下文本作为 Value。这要求服务器端的协议解析器能准确处理长字节流，而不仅是简单的短字符串。
 
 #### 3.增量持久化测试
 - 测试功能：验证增量持久化的可靠性。
 - 使用方法：
 ```
-./test-log-before-shutdown    # 写入并记录日志
+./test-log-before-shutdown    # 自实现协议，入并记录日志
 kill <pid>                    # 模拟宕机
 ./test-log-after-shutdown     # 重启后验证恢复
+
+
+./test-log-before-shutdown-resp     # resp协议，入并记录日志
+kill <pid>                          # 模拟宕机
+./test-log-after-shutdown-resp      # 重启后验证恢复
 ```
 - 代码原理描述：每当 SET MOD DEL    指令成功，服务器会将该指令序列化为文本追加到磁盘 .log 文件。重启时，服务器加载该文件并按照记录的顺序重放指令，在内存中重新构建数据结构。
 
@@ -45,9 +54,14 @@ kill <pid>                    # 模拟宕机
 - 测试功能：验证save指令的持久化效果。
 - 使用方法：
 ```
-./test-save-before-shutdown   # 触发 SAVE 指令备份
+./test-save-before-shutdown   # 自实现协议，触发 SAVE 指令备份
 kill <pid>                    # 模拟宕机
 ./test-save-after-shutdown    # 重启后恢复
+
+
+./test-save-before-shutdown-resp    # resp协议，触发 SAVE 指令备份
+kill <pid>                          # 模拟宕机
+./test-save-after-shutdown-resp     # 重启后恢复
 ```
 - 代码原理描述：不同于日志重放，SAVE 指令会触发服务器对当前内存存储结构的深度遍历。程序将内存中的所有节点直接转换为二进制格式写入 .data 文件。重启时，服务器执行反序列化逻辑，直接将数据镜像加载进内存，跳过了逐条执行指令的过程，恢复效率极高。
 
@@ -55,7 +69,9 @@ kill <pid>                    # 模拟宕机
 - 测试功能：验证协议解析的健壮性（处理粘包）。
 - 使用方法：
 ```
-./test-multi-statement    # 复杂报文解析测试
+./test-multi-statement      # 自实现协议，复杂报文解析测试
+
+./test-pipleline-resp       #resp协议
 ```
 - 代码原理描述：通过将13条指令合并进同一个网络数据包，一次性发送给测试服务器，测试服务器在遇到复杂指令时的健壮性。
 
@@ -63,7 +79,8 @@ kill <pid>                    # 模拟宕机
 - 测试功能：测试三种存储引擎QPS
 - 使用方法：
 ```
-./test-perf               # 三种存储引擎 QPS 压测
+./test-perf                 # 自实现协议，种存储引擎 QPS 压测
+./test-perf-resp            # resp协议
 ```
 - 代码原理描述：对三种引擎执行 11,000 次操作。通过 gettimeofday 记录总耗时。它直观展示了从红黑树到哈希表的算法复杂度演变对吞吐量的实际影响。
 
